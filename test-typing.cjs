@@ -1,0 +1,151 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('index.html', 'utf8');
+const main = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const scripts = ['infinitive-fighter-art.js', 'infinitive-battle.js'];
+const ids = new Map();
+for (const [, id, classes] of html.matchAll(/id="([^"]+)"[^>\n]*?class="([^"]*)"/g)) {
+    ids.set(id, node(classes));
+}
+const get = id => {
+    if (!ids.has(id)) ids.set(id, node());
+    return ids.get(id);
+};
+const play = get('quiz-play');
+const scene = node();
+let parts;
+let keys;
+play.querySelector = selector => selector === '.ib-fight' ? scene : null;
+play.querySelectorAll = selector => {
+    if (selector === '[data-part]') {
+        parts = Object.fromEntries([...get('battle-ui').innerHTML.matchAll(/data-part="([^"]+)"/g),
+            ...get('typing-keyboard').innerHTML.matchAll(/data-part="([^"]+)"/g)].map(([, part]) =>
+            [part, {...node(), dataset: {part}}]));
+        return Object.values(parts);
+    }
+    if (selector === '[data-key]') {
+        keys = [...get('typing-keyboard').innerHTML.matchAll(/<kbd class="ib-key" data-key="([^"]+)"[^>]*>([^<]+)<\/kbd>/g)]
+            .map(([, key, label]) => ({...node(), dataset: {key}, textContent: label}));
+        return keys;
+    }
+    return [];
+};
+
+const timeoutJobs = new Map();
+let nextId = 0;
+const context = vm.createContext({
+    window: {}, document: {
+        hidden: false, getElementById: get, createElement: () => node(),
+        querySelector: () => ({value: 'initial'}), addEventListener() {}
+    },
+    setInterval: () => ++nextId, clearInterval() {},
+    setTimeout(callback, delay) { timeoutJobs.set(++nextId, {callback, delay}); return nextId; },
+    clearTimeout(id) { timeoutJobs.delete(id); }
+});
+const run = text => vm.runInContext(text, context);
+run(main);
+for (const script of scripts) run(fs.readFileSync(script, 'utf8'));
+run("startQuiz('typing')");
+assert(play.classList.contains('ib-phrase-play'));
+assert(get('battle-ui').innerHTML.includes('data:image/webp;base64,'));
+assert(get('typing-keyboard').innerHTML.includes('JIS キーボード'));
+assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
+assert.equal(get('hidden-typing-input').focused, true);
+assert(run('typingCharElements.some(span => span.dataset.isHint === "true")'));
+const answer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
+assert.equal(parts.enemyHp.textContent, 'HP ' + answer.length + ' / ' + answer.length);
+const input = get('hidden-typing-input');
+const press = char => {
+    input.value += char;
+    context.handleTypingInput({data: char});
+};
+const wrong = answer[0].toLowerCase() === 'z' ? 'X' : 'Z';
+press(wrong);
+assert.equal(input.value, '');
+assert.equal(parts.lastKey.textContent, wrong);
+assert.equal(parts.lastKey.dataset.state, 'miss');
+assert.equal(parts.playerHp.textContent, 'HP 90 / 100');
+assert.equal(parts.callout.dataset.effect, 'enemy');
+press(answer[0]);
+assert.equal(parts.lastKey.dataset.state, 'hit');
+assert.equal(keys.find(key => key.dataset.key === answer[0].toUpperCase()).dataset.state, 'hit');
+assert.equal(parts.callout.dataset.effect, 'hit');
+for (const char of answer.slice(1)) press(char);
+assert.equal(scene.dataset.outcome, 'won');
+assert.equal(parts.technique.textContent, '旋風キック');
+assert.equal(parts.enemyHp.textContent, 'HP 0 / ' + answer.length);
+
+run('nextQuestion()');
+assert.equal(scene.dataset.outcome, undefined);
+assert.equal(parts.lastKey.textContent, '…');
+assert.equal(parts.playerHp.textContent, 'HP 90 / 100');
+const nextAnswer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
+for (const char of nextAnswer) press(char);
+assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
+assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
+run('showResults()');
+const correct = answer.length + nextAnswer.length;
+const accuracy = (100 * correct / (correct + 1)).toFixed(1) + '%';
+assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>' + accuracy));
+assert(get('typing-result-metrics').innerHTML.includes('<dt>スコア</dt><dd>' + (correct * 10 + 250).toLocaleString('ja-JP')));
+assert(get('typing-award-detail').textContent.includes('ノーミス撃破 1'));
+assert(get('quiz-result').classList.contains('ib-result'));
+
+run("resetQuiz(); startQuiz('typing')");
+const expected = run('typingCharElements[0].dataset.targetChar');
+for (let misses = 1; misses <= 10; misses++) {
+    press(expected.toLowerCase() === 'z' ? 'x' : 'z');
+    assert.equal(parts.playerHp.textContent, 'HP ' + (100 - 10 * misses) + ' / 100');
+    assert.equal(input.disabled, misses === 10);
+    if (misses === 3) assert.equal(run('typingCharElements[0].textContent'), expected);
+    if (misses === 7) assert.equal(parts.playerBar.dataset.low, 'true');
+}
+assert.equal(scene.dataset.outcome, 'lost');
+assert(input.disabled);
+const defeat = [...timeoutJobs.values()].find(job => job.delay === 2000);
+assert(defeat);
+defeat.callback();
+assert.equal(get('result-title').textContent, 'GAME OVER...');
+assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>0.0%'));
+
+for (const mode of ['en2ja', 'ja2en']) {
+    context.resetQuiz();
+    context.startQuiz(mode);
+    assert(!play.classList.contains('ib-phrase-play'));
+    assert(get('battle-ui').classList.contains('hidden'));
+    assert(get('typing-container').classList.contains('hidden'));
+    assert(get('options-container').children.length > 1);
+    context.showResults();
+    assert(get('typing-result-metrics').classList.contains('hidden'));
+    assert(!get('quiz-result').classList.contains('ib-result'));
+}
+console.log('PASS: phrase typing menu, shared fighters and keyboard, HP and no-miss finisher, results, and both multiple-choice modes.');
+
+function node(initialClasses = '') {
+    const classes = new Set(initialClasses.split(/\s+/).filter(Boolean));
+    return {
+        children: [], dataset: {}, attrs: {}, style: {}, value: '', textContent: '',
+        set innerHTML(value) { this.markup = value; this.children = []; },
+        get innerHTML() { return this.markup || ''; },
+        classList: {
+            add(...names) { names.forEach(name => classes.add(name)); },
+            remove(...names) { names.forEach(name => classes.delete(name)); },
+            contains(name) { return classes.has(name); },
+            toggle(name, enabled = !classes.has(name)) { enabled ? classes.add(name) : classes.delete(name); }
+        },
+        setAttribute(name, value) { this.attrs[name] = String(value); },
+        removeAttribute(name) {
+            delete this.attrs[name];
+            if (name === 'data-state') delete this.dataset.state;
+        },
+        appendChild(child) { this.children.push(child); },
+        addEventListener() {},
+        focus() { this.focused = true; },
+        setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
+        querySelector() { return null; },
+        querySelectorAll() { return []; },
+        animate() { return {cancel() {}}; }
+    };
+}

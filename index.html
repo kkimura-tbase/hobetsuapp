@@ -314,7 +314,7 @@
                         </button>
                         <button onclick="startQuiz('typing')" class="px-4 py-4 bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow-md transition-transform hover:scale-105 active:scale-95 font-bold relative overflow-hidden group">
                             <span class="relative z-10">和 <i class="fas fa-arrow-right mx-1"></i> 英</span>
-                            <span class="block text-xs font-normal mt-1 opacity-80 relative z-10">タイピング (バトル🔥)</span>
+                            <span class="block text-xs font-normal mt-1 opacity-80 relative z-10">タイピング（バトル）</span>
                             <div class="absolute inset-0 bg-red-500 opacity-0 group-hover:opacity-20 transition-opacity"></div>
                         </button>
                     </div>
@@ -340,29 +340,15 @@
 
                 <!-- クイズプレイ画面 -->
                 <div id="quiz-play" class="hidden flex-col items-center relative">
-                    <button onclick="switchTab('list')" class="absolute top-0 right-0 sm:-top-4 sm:-right-4 p-2 sm:px-4 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full sm:rounded-lg shadow-sm text-xs sm:text-sm font-bold transition-colors z-20" title="フレーズ集に戻る">
+                    <button id="quiz-choice-return" onclick="switchTab('list')" class="absolute top-0 right-0 sm:-top-4 sm:-right-4 p-2 sm:px-4 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full sm:rounded-lg shadow-sm text-xs sm:text-sm font-bold transition-colors z-20" title="フレーズ集に戻る">
                         <i class="fas fa-list sm:mr-1"></i><span class="hidden sm:inline"> フレーズ集に戻る</span>
                     </button>
                     
-                    <!-- バトルUI -->
-                    <div id="battle-ui" class="w-full hidden flex-col mb-4 bg-gray-800 p-3 pb-0 rounded-xl shadow-lg border-2 border-gray-700 overflow-hidden relative mt-8 sm:mt-0">
-                        <div class="flex justify-between items-end mb-1 px-1 relative z-10">
-                            <div class="font-bold text-blue-400 text-sm tracking-wider"><i class="fas fa-user-ninja mr-1"></i> YOU</div>
-                            <div class="font-black text-yellow-400 italic text-xl px-2 text-shadow" style="text-shadow: 2px 2px 0 #000;">VS</div>
-                            <div class="font-bold text-red-400 text-sm tracking-wider"><span id="enemy-name">ENEMY 1</span> <i class="fas fa-skull ml-1"></i></div>
-                        </div>
-                        <div class="flex justify-between items-center space-x-2 relative z-10">
-                            <div class="w-5/12 bg-gray-900 rounded-full h-3 sm:h-4 shadow-inner overflow-hidden border border-gray-600">
-                                <div id="player-hp-bar" class="bg-gradient-to-r from-blue-400 to-blue-600 h-full transition-all duration-300 w-full" style="width: 100%"></div>
-                            </div>
-                            <div class="w-5/12 bg-gray-900 rounded-full h-3 sm:h-4 shadow-inner overflow-hidden border border-gray-600 flex justify-end">
-                                <div id="enemy-hp-bar" class="bg-gradient-to-l from-red-400 to-red-600 h-full transition-all duration-200 w-full" style="width: 100%"></div>
-                            </div>
-                        </div>
-                        <div class="flex justify-between items-end mt-4 px-6 sm:px-16 h-20 sm:h-24 relative select-none">
-                            <div id="player-char" class="text-6xl sm:text-7xl z-10 origin-bottom filter drop-shadow-md">🥷</div>
-                            <div id="hit-effect" class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 text-5xl hidden z-20 pointer-events-none">💥</div>
-                            <div id="enemy-char" class="text-6xl sm:text-7xl z-10 origin-bottom transform -scale-x-100 filter drop-shadow-md">👹</div>
+                    <div id="battle-ui" class="hidden w-full"></div>
+                    <div id="typing-controls" class="hidden w-full">
+                        <div class="ib-phrase-controls">
+                            <button type="button" class="ib-link" onclick="switchTab('list')">フレーズ集に戻る</button>
+                            <button type="button" class="ib-link ib-sound" id="typing-sound" onclick="toggleTypingSound(this)">音 ON</button>
                         </div>
                     </div>
 
@@ -370,14 +356,14 @@
                         <p id="enemy-dialogue" class="bg-gray-800 text-white rounded-xl px-4 py-2 text-sm font-bold" aria-live="polite"></p>
                         <p id="perfect-status" class="text-amber-700 text-sm font-bold mt-2" aria-live="polite"></p>
                     </div>
-                    <div class="w-full flex justify-center gap-6 items-center text-sm sm:text-base font-bold text-gray-500 mb-4 px-2">
+                    <div id="quiz-status-row" class="w-full flex justify-center gap-6 items-center text-sm sm:text-base font-bold text-gray-500 mb-4 px-2">
                         <span id="quiz-progress" class="bg-gray-100 px-4 py-1.5 rounded-full">問題: 1 / 4</span>
                         <span class="bg-gray-100 px-4 py-1.5 rounded-full text-gray-600 shadow-inner">
                             <i class="fas fa-stopwatch text-indigo-500 mr-1"></i> <span id="quiz-timer" class="font-mono">0.0秒</span>
                         </span>
                     </div>
                     
-                    <div class="bg-white border-2 border-indigo-50 w-full p-6 sm:p-8 rounded-xl shadow-sm mb-6 min-h-[120px] flex flex-col justify-center relative">
+                    <div id="quiz-question-card" class="bg-white border-2 border-indigo-50 w-full p-6 sm:p-8 rounded-xl shadow-sm mb-6 min-h-[120px] flex flex-col justify-center relative">
                         <h3 id="question-text" class="text-xl sm:text-2xl font-bold text-gray-800 leading-tight">Question</h3>
                         <p id="question-hint" class="text-gray-500 mt-3 text-sm hidden">Hint</p>
                     </div>
@@ -387,19 +373,22 @@
                     </div>
 
                     <!-- タイピング入力エリア -->
-                    <div id="typing-container" class="hidden w-full flex-col items-center space-y-6">
-                        <p class="text-sm text-gray-500 bg-gray-100 px-4 py-1 rounded-full"><i class="fas fa-keyboard mr-1"></i> 下線をタップして入力開始</p>
-                        
-                        <div id="typing-display" class="flex flex-wrap justify-center items-end gap-x-4 gap-y-4 cursor-text bg-white p-6 rounded-xl border-2 border-dashed border-gray-300 w-full hover:bg-gray-50 transition-colors min-h-[100px]" onclick="document.getElementById('hidden-typing-input').focus()">
+                    <div id="typing-container" class="hidden w-full">
+                        <label class="ib-typing-label" for="hidden-typing-input">下線をタップして英字を入力</label>
+                        <div id="typing-display" class="flex flex-wrap items-end rounded-xl w-full" lang="en" onclick="focusTypingInput()">
                             <!-- 文字枠生成 -->
                         </div>
-                        <input type="text" id="hidden-typing-input" class="opacity-0 absolute -z-10" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" oninput="handleTypingInput()">
+                        <input type="text" id="hidden-typing-input" class="ib-phrase-input" inputmode="text" lang="en"
+                            autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"
+                            oninput="handleTypingInput(event)" onkeydown="InfinitiveBattle.typing.keyDown(event)"
+                            aria-describedby="feedback-message">
+                        <div id="typing-keyboard"></div>
                     </div>
 
-                    <div id="feedback-message" class="mt-6 text-xl font-bold h-8 transition-all flex items-center justify-center w-full"></div>
+                    <div id="feedback-message" class="mt-6 text-xl font-bold h-8 transition-all flex items-center justify-center w-full" role="status"></div>
                     <div id="auto-next-msg" class="text-gray-400 font-bold mt-2 h-6 text-sm hidden text-center"></div>
 
-                    <div class="flex gap-4 mt-4 w-full sm:w-auto">
+                    <div id="quiz-next-actions" class="flex gap-4 mt-4 w-full sm:w-auto">
                         <button id="next-btn" onclick="nextQuestion()" class="flex-1 sm:flex-none px-8 py-3 bg-gray-800 text-white rounded-full shadow hidden hover:bg-gray-700 transition-colors font-bold">
                             次の問題へ <i class="fas fa-arrow-right ml-2"></i>
                         </button>
@@ -411,11 +400,12 @@
 
                 <!-- クイズ結果画面 -->
                 <div id="quiz-result" class="hidden py-8">
-                    <h2 id="result-title" class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800">クイズ完了！</h2>
+                    <h2 id="result-title" tabindex="-1" class="text-2xl sm:text-3xl font-bold mb-4 text-gray-800">クイズ完了！</h2>
                     <div class="text-6xl mb-6 animate-bounce" id="result-emoji">🏆</div>
+                    <div id="typing-result-metrics" class="hidden"></div>
                     
                     <div class="flex flex-col sm:flex-row justify-center gap-4 mb-8">
-                        <div class="bg-orange-50 px-12 py-6 rounded-2xl w-full sm:max-w-md shadow-sm mx-auto">
+                        <div id="quiz-average" class="bg-orange-50 px-12 py-6 rounded-2xl w-full sm:max-w-md shadow-sm mx-auto">
                             <p class="text-lg text-gray-600 mb-2">平均解答タイム</p>
                             <p class="text-4xl font-bold"><span id="average-time" class="text-orange-500 text-5xl">0.0</span> <span class="text-2xl text-orange-400">秒</span></p>
                         </div>
@@ -1154,6 +1144,11 @@
             
             clone.querySelector('#view-list').classList.remove('hidden');
             clone.querySelector('#view-quiz').classList.add('hidden');
+            clone.querySelector('#quiz-setup').classList.remove('hidden');
+            clone.querySelector('#quiz-play').classList.add('hidden');
+            clone.querySelector('#quiz-play').classList.remove('flex', 'ib-shell', 'ib-phrase-play');
+            clone.querySelector('#quiz-result').classList.add('hidden');
+            for (const id of ['battle-ui', 'typing-keyboard', 'typing-result-metrics']) clone.querySelector('#' + id).innerHTML = '';
             clone.querySelector('#view-order').classList.add('hidden');
             clone.querySelector('#view-shoot').classList.add('hidden');
             clone.querySelector('#view-wh').classList.add('hidden');
@@ -1971,11 +1966,16 @@
         let currentMistakeIndex = 0;
 
         const PLAYER_MAX_HP = 100;
-        let playerCurrentHP = 100;
+        const TYPING_MISS_DAMAGE = 10;
+        const TYPING_PERFECT_RECOVERY = 10;
+        let playerCurrentHP = PLAYER_MAX_HP;
         let enemyMaxHP = 10;
         let enemyCurrentHP = 10;
         let lastValidCount = 0;
         let typingPerfectCount = 0;
+        let typingCorrectKeys = 0;
+        let typingMissedKeys = 0;
+        let typingEndTimer = null;
         let typingPaces = [];
         let enemyDialogueStage = '';
 
@@ -2003,8 +2003,6 @@
             if (hp <= 30) return ['❤️ 逆境のファイター', 'ピンチを乗り越えて最後まで勝ち抜いた！'];
             return ['⚔️ バトルの完走者', 'すべての敵を撃破！ 次はノーミス撃破を狙おう。'];
         }
-        
-        const enemyEmojis = ['👹', '👺', '👽', '👾', '🤖', '🧟', '🧛', '🐲'];
         
         function startTimer() {
             clearInterval(timerInterval);
@@ -2058,64 +2056,56 @@
             document.getElementById('auto-next-msg').classList.add('hidden');
         }
 
-        function updateHPBar(target, current, max) {
-            const percentage = Math.max(0, (current / max) * 100);
-            const bar = document.getElementById(`${target}-hp-bar`);
-            bar.style.width = `${percentage}%`;
-            
-            if (target === 'player') {
-                if (percentage <= 30) {
-                    bar.className = 'bg-gradient-to-r from-red-500 to-red-700 h-full transition-all duration-300 w-full';
-                } else {
-                    bar.className = 'bg-gradient-to-r from-blue-400 to-blue-600 h-full transition-all duration-300 w-full';
-                }
+        function closeTypingBattle() {
+            clearTimeout(typingEndTimer);
+            typingEndTimer = null;
+            InfinitiveBattle.typing.close();
+        }
+
+        function toggleTypingSound(button) {
+            InfinitiveBattle.typing.toggleSound(button);
+            focusTypingInput();
+        }
+
+        function focusTypingInput() {
+            const input = document.getElementById('hidden-typing-input');
+            if (!input.disabled) {
+                input.focus({preventScroll: true});
+                input.setSelectionRange(input.value.length, input.value.length);
             }
-        }
-
-        function triggerAnim(elementId, animClass) {
-            const el = document.getElementById(elementId);
-            if(!el) return;
-            el.classList.remove(animClass);
-            void el.offsetWidth;
-            el.classList.add(animClass);
-        }
-
-        function showHitEffect(emoji) {
-            const effect = document.getElementById('hit-effect');
-            effect.textContent = emoji;
-            effect.classList.remove('hidden', 'anim-hit');
-            void effect.offsetWidth;
-            effect.classList.add('anim-hit');
         }
 
         function startQuiz(mode) {
+            closeTypingBattle();
             quizMode = mode;
             currentQuestionIndex = 0;
-            timeRecords = []; 
+            timeRecords = [];
             typingPerfectCount = 0;
             typingPaces = [];
-            document.getElementById('typing-award').classList.add('hidden');
-            document.getElementById('typing-battle-message').classList.toggle('hidden', mode !== 'typing');
+            typingCorrectKeys = 0;
+            typingMissedKeys = 0;
             clearAutoNext();
-            
-            if (quizMode === 'typing') {
-                playerCurrentHP = PLAYER_MAX_HP;
-                updateHPBar('player', playerCurrentHP, PLAYER_MAX_HP);
-                document.getElementById('battle-ui').classList.remove('hidden');
-                document.getElementById('battle-ui').classList.add('flex');
-                document.getElementById('main-panel').classList.remove('damage-player');
-                document.getElementById('player-char').style.cssText = '';
-            } else {
-                document.getElementById('battle-ui').classList.add('hidden');
-                document.getElementById('battle-ui').classList.remove('flex');
-            }
-            
-            quizQuestions = shuffleArray(phraseData);
 
+            const isTyping = mode === 'typing';
+            const play = document.getElementById('quiz-play');
+            play.classList.toggle('ib-shell', isTyping);
+            play.classList.toggle('ib-phrase-play', isTyping);
+            document.getElementById('quiz-choice-return').classList.toggle('hidden', isTyping);
+            for (const id of ['typing-battle-message', 'typing-controls', 'battle-ui']) {
+                document.getElementById(id).classList.toggle('hidden', !isTyping);
+            }
+
+            quizQuestions = shuffleArray(phraseData);
             document.getElementById('quiz-setup').classList.add('hidden');
-            document.getElementById('quiz-play').classList.remove('hidden');
-            document.getElementById('quiz-play').classList.add('flex');
-            
+            play.classList.remove('hidden');
+            play.classList.add('flex');
+
+            if (isTyping) {
+                playerCurrentHP = PLAYER_MAX_HP;
+                InfinitiveBattle.typing.mount(play, document.getElementById('battle-ui'),
+                    document.getElementById('typing-keyboard'), document.getElementById('typing-sound'));
+            }
+
             loadQuestion();
         }
 
@@ -2143,23 +2133,16 @@
             if (quizMode === 'typing') {
                 optionsContainer.classList.add('hidden');
                 typingContainer.classList.remove('hidden');
-                typingContainer.classList.add('flex');
                 
                 qTextElem.textContent = questionData.meaning;
                 qHintElem.classList.add('hidden');
                 
-                document.getElementById('enemy-name').textContent = `ENEMY ${currentQuestionIndex + 1}`;
-                const enemyChar = document.getElementById('enemy-char');
-                enemyChar.style.transition = 'none';
-                enemyChar.style.transform = 'scaleX(-1) translate(0, 0) rotate(0deg)';
-                enemyChar.style.opacity = '1';
-                enemyChar.textContent = enemyEmojis[currentQuestionIndex % enemyEmojis.length];
-                
                 const targetLength = setupTypingUI(questionData.english);
-                
                 enemyMaxHP = targetLength;
                 enemyCurrentHP = enemyMaxHP;
-                updateHPBar('enemy', enemyCurrentHP, enemyMaxHP);
+                InfinitiveBattle.typing.round(`第${currentQuestionIndex + 1}問 / ${quizQuestions.length}`);
+                InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
+                InfinitiveBattle.typing.hp('enemy', enemyCurrentHP, enemyMaxHP);
                 enemyDialogueStage = '';
                 updateEnemyDialogue('start');
                 document.getElementById('perfect-status').textContent = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
@@ -2169,7 +2152,6 @@
             } else {
                 optionsContainer.classList.remove('hidden');
                 typingContainer.classList.add('hidden');
-                typingContainer.classList.remove('flex');
 
                 let correctAnswer, questionText;
 
@@ -2210,7 +2192,6 @@
             }
         }
 
-        let currentTypingAnswer = "";
         let typingCharElements = []; 
 
         function setupTypingUI(answerText) {
@@ -2221,7 +2202,6 @@
             display.innerHTML = '';
             hiddenInput.value = '';
             hiddenInput.disabled = false;
-            currentTypingAnswer = answerText;
             typingCharElements = [];
             
             let alphaCount = 0;
@@ -2272,7 +2252,8 @@
                 }
             });
 
-            setTimeout(() => hiddenInput.focus(), 100);
+            hiddenInput.removeAttribute('aria-invalid');
+            focusTypingInput();
             return alphaCount;
         }
 
@@ -2286,19 +2267,13 @@
             const feedbackMsg = document.getElementById('feedback-message');
             feedbackMsg.innerHTML = '<span class="text-red-600 bg-red-100 px-6 py-2 rounded-full text-xl sm:text-2xl font-black animate-pulse"><i class="fas fa-skull"></i> GAME OVER...</span>';
             
-            const playerChar = document.getElementById('player-char');
-            playerChar.style.transition = 'all 0.5s ease-in';
-            playerChar.style.transform = 'translate(-50px, 50px) rotate(-90deg)';
-            playerChar.style.opacity = '0';
-
-            setTimeout(() => {
-                showResults(true); 
-            }, 2000);
+            InfinitiveBattle.typing.knockout(false, 'GAME OVER');
+            typingEndTimer = setTimeout(() => showResults(true), 2000);
         }
 
-        function handleTypingInput() {
+        function handleTypingInput(event) {
             const hiddenInput = document.getElementById('hidden-typing-input');
-            if (hiddenInput.disabled) return;
+            if (quizMode !== 'typing' || hiddenInput.disabled || event?.isComposing) return;
             const rawVal = hiddenInput.value;
             const typedChars = rawVal.replace(/[^a-zA-Z]/g, '');
             const correctChars = typingCharElements.map(span => span.dataset.targetChar).join('');
@@ -2329,17 +2304,12 @@
                     
                     hiddenInput.value = validTypedChars;
                     
-                    playerCurrentHP = Math.max(0, playerCurrentHP - 10);
-                    updateHPBar('player', playerCurrentHP, PLAYER_MAX_HP);
-                    
-                    const panel = document.getElementById('main-panel');
-                    panel.classList.remove('damage-player');
-                    void panel.offsetWidth; 
-                    panel.classList.add('damage-player');
-
-                    triggerAnim('enemy-char', 'anim-enemy-attack');
-                    triggerAnim('player-char', 'anim-char-damage');
-                    showHitEffect('💢');
+                    playerCurrentHP = Math.max(0, playerCurrentHP - TYPING_MISS_DAMAGE);
+                    typingMissedKeys++;
+                    hiddenInput.setAttribute('aria-invalid', 'true');
+                    InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
+                    InfinitiveBattle.typing.key(typedChars[i], 'miss');
+                    InfinitiveBattle.typing.attack('enemy', TYPING_MISS_DAMAGE);
 
                     if (playerCurrentHP <= 0) {
                         gameOver();
@@ -2370,17 +2340,22 @@
                 }
             }
 
+            if (!currentMadeMistake && event?.data?.length === 1 && /^[a-z]$/i.test(event.data)) {
+                InfinitiveBattle.typing.key(event.data, 'hit');
+                hiddenInput.setAttribute('aria-invalid', 'false');
+            }
+            const completed = !currentMadeMistake && correctChars.length > 0 && validTypedChars.length === correctChars.length;
+
             if (!currentMadeMistake && validTypedChars.length > lastValidCount) {
                 const damage = validTypedChars.length - lastValidCount;
-                enemyCurrentHP = Math.max(0, enemyCurrentHP - damage);
-                updateHPBar('enemy', enemyCurrentHP, enemyMaxHP);
-                updateEnemyDialogue(enemyCurrentHP / enemyMaxHP <= 0.25 ? 'low' : enemyCurrentHP / enemyMaxHP <= 0.5 ? 'half' : 'start');
-                
-                triggerAnim('player-char', 'anim-player-attack');
-                triggerAnim('enemy-char', 'anim-enemy-char-damage');
-                showHitEffect('💥');
-
                 lastValidCount = validTypedChars.length;
+                typingCorrectKeys += damage;
+                enemyCurrentHP = Math.max(0, enemyCurrentHP - damage);
+                InfinitiveBattle.typing.hp('enemy', enemyCurrentHP, enemyMaxHP);
+                if (!event?.data) InfinitiveBattle.typing.key(validTypedChars.at(-1), 'hit');
+                hiddenInput.setAttribute('aria-invalid', 'false');
+                updateEnemyDialogue(enemyCurrentHP / enemyMaxHP <= 0.25 ? 'low' : enemyCurrentHP / enemyMaxHP <= 0.5 ? 'half' : 'start');
+                if (!completed) InfinitiveBattle.typing.attack('hit', damage, lastValidCount);
             }
 
             typingCharElements.forEach((span, index) => {
@@ -2412,7 +2387,7 @@
                 currentMistakeIndex = validTypedChars.length;
             }
 
-            if (validTypedChars.length === correctChars.length && correctChars.length > 0) {
+            if (completed) {
                 finishTypingQuestion();
             }
         }
@@ -2427,25 +2402,21 @@
 
             hiddenInput.disabled = true;
             typingPaces.push(typingCharElements.length / Math.max(0.1, Number(timeTaken)));
-            updateHPBar('enemy', 0, enemyMaxHP);
-
-            const enemyChar = document.getElementById('enemy-char');
-            enemyChar.style.transition = 'all 0.6s cubic-bezier(.36,.07,.19,.97)';
-            enemyChar.style.transform = 'scaleX(-1) translate(-100px, -150px) rotate(-360deg) scale(0)';
-            enemyChar.style.opacity = '0';
+            InfinitiveBattle.typing.hp('enemy', 0, enemyMaxHP);
 
             if (!hasMadeMistake) {
                 typingPerfectCount++;
-                const recovered = Math.min(10, PLAYER_MAX_HP - playerCurrentHP);
+                const recovered = Math.min(TYPING_PERFECT_RECOVERY, PLAYER_MAX_HP - playerCurrentHP);
                 playerCurrentHP += recovered;
-                updateHPBar('player', playerCurrentHP, PLAYER_MAX_HP);
-                showHitEffect('⚡');
-                triggerAnim('player-char', 'anim-player-attack');
-                enemyChar.style.transform = 'scaleX(-1) translate(-180px, -220px) rotate(-720deg) scale(0)';
+                InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
+                InfinitiveBattle.typing.attack('special');
+                InfinitiveBattle.typing.knockout(true, 'PERFECT K.O.');
                 updateEnemyDialogue('perfect');
                 document.getElementById('perfect-status').textContent = `⚡ 必殺フィニッシュ！ ${recovered ? 'HP +' + recovered : 'HP満タン！'} ｜ ノーミス ${typingPerfectCount}体`;
                 feedbackMsg.innerHTML = `<span class="text-green-600 bg-green-100 px-6 py-2 rounded-full text-xl font-black shadow-sm"><i class="fas fa-trophy text-yellow-500"></i> PERFECT K.O.! <span class="text-sm ml-2 font-mono"><i class="fas fa-stopwatch text-gray-500"></i> ${timeTaken}秒</span></span>`;
             } else {
+                InfinitiveBattle.typing.attack('finish');
+                InfinitiveBattle.typing.knockout(true, 'K.O.');
                 feedbackMsg.innerHTML = `<span class="text-indigo-600 bg-indigo-100 px-6 py-2 rounded-full text-xl font-black shadow-sm"><i class="fas fa-fist-raised"></i> K.O.! <span class="text-sm ml-2 font-mono text-gray-600"><i class="fas fa-stopwatch"></i> ${timeTaken}秒</span></span>`;
                 updateEnemyDialogue('defeated');
                 document.getElementById('perfect-status').textContent = '⚔️ 撃破！ 次はノーミス必殺を狙おう';
@@ -2503,17 +2474,25 @@
         }
 
         function showResults(isGameOver = false) {
-            clearAutoNext(); 
+            clearAutoNext();
+            closeTypingBattle();
+            const isTyping = quizMode === 'typing';
+            const result = document.getElementById('quiz-result');
+            result.classList.toggle('ib-result', isTyping);
+            const metrics = document.getElementById('typing-result-metrics');
+            metrics.classList.toggle('hidden', !isTyping);
             const award = document.getElementById('typing-award');
-            award.classList.toggle('hidden', quizMode !== 'typing');
-            if (quizMode === 'typing') {
+            award.classList.toggle('hidden', !isTyping);
+            if (isTyping) {
+                const score = typingCorrectKeys * 10 + timeRecords.length * 100 + typingPerfectCount * 50;
+                metrics.innerHTML = InfinitiveBattle.typing.resultMetrics(typingCorrectKeys, typingMissedKeys, score);
                 const [name, detail] = getTypingAward(typingPerfectCount, quizQuestions.length, typingPaces, playerCurrentHP, isGameOver);
                 document.getElementById('typing-award-title').textContent = name;
                 document.getElementById('typing-award-detail').textContent = `${detail} ノーミス撃破 ${typingPerfectCount} / ${quizQuestions.length}体`;
             }
             document.getElementById('quiz-play').classList.add('hidden');
             document.getElementById('quiz-play').classList.remove('flex');
-            document.getElementById('quiz-result').classList.remove('hidden');
+            result.classList.remove('hidden');
             
             const title = document.getElementById('result-title');
             const emoji = document.getElementById('result-emoji');
@@ -2524,7 +2503,7 @@
                 emoji.textContent = '💀';
                 emoji.className = "text-6xl mb-6 text-gray-700";
             } else {
-                title.textContent = "クイズ完了！";
+                title.textContent = isTyping ? 'バトルクリア！' : 'クイズ完了！';
                 title.className = "text-2xl sm:text-3xl font-bold mb-4 text-gray-800";
                 emoji.textContent = '🏆';
                 emoji.className = "text-6xl mb-6 animate-bounce";
@@ -2533,22 +2512,18 @@
             let totalTime = timeRecords.reduce((sum, val) => sum + val, 0);
             let avgTime = timeRecords.length > 0 ? (totalTime / timeRecords.length).toFixed(1) : "0.0";
             document.getElementById('average-time').textContent = avgTime;
+            if (isTyping) title.focus();
         }
 
         function resetQuiz() {
             clearAutoNext();
+            closeTypingBattle();
             clearInterval(timerInterval);
             document.getElementById('quiz-timer').textContent = '0.0秒';
             document.getElementById('quiz-result').classList.add('hidden');
             document.getElementById('quiz-setup').classList.remove('hidden');
             document.getElementById('quiz-play').classList.add('hidden');
             document.getElementById('quiz-play').classList.remove('flex');
-            document.getElementById('main-panel').classList.remove('damage-player');
-            
-            const playerChar = document.getElementById('player-char');
-            if (playerChar) {
-                playerChar.style = '';
-            }
         }
 
         // ==========================================
@@ -2777,6 +2752,7 @@
         // 🔄 画面タブ切り替え処理
         // ==========================================
         function switchTab(tabName) {
+            closeTypingBattle();
             document.getElementById('view-infinitive').classList.toggle('hidden', tabName !== 'infinitive');
             if (typeof InfinitiveBattle !== 'undefined') {
                 if (tabName === 'infinitive') InfinitiveBattle.open();
