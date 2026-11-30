@@ -34,17 +34,28 @@ play.querySelectorAll = selector => {
 };
 
 const timeoutJobs = new Map();
+const renderJobs = new Map();
+let now = 1000;
 let nextId = 0;
 const context = vm.createContext({
     window: {}, document: {
         hidden: false, getElementById: get, createElement: () => node(),
         querySelector: () => ({value: 'initial'}), addEventListener() {}
     },
+    performance: {now: () => now},
+    requestAnimationFrame(callback) { renderJobs.set(++nextId, callback); return nextId; },
+    cancelAnimationFrame(id) { renderJobs.delete(id); },
     setInterval: () => ++nextId, clearInterval() {},
     setTimeout(callback, delay) { timeoutJobs.set(++nextId, {callback, delay}); return nextId; },
     clearTimeout(id) { timeoutJobs.delete(id); }
 });
 const run = text => vm.runInContext(text, context);
+function renderAt(time) {
+    now = time;
+    const callbacks = [...renderJobs.values()];
+    renderJobs.clear();
+    callbacks.forEach(callback => callback(time));
+}
 run(main);
 for (const script of scripts) run(fs.readFileSync(script, 'utf8'));
 run("startQuiz('typing')");
@@ -56,10 +67,15 @@ assert.equal(get('hidden-typing-input').focused, true);
 assert(run('typingCharElements.some(span => span.dataset.isHint === "true")'));
 const answer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
 assert.equal(parts.enemyHp.textContent, 'HP ' + answer.length + ' / ' + answer.length);
+assert.equal(run('questionStartTime'), null);
+renderAt(6000);
+assert.equal(run('questionStartTime'), null);
+renderAt(7000);
+assert.equal(run('questionStartTime'), 7000);
 const input = get('hidden-typing-input');
-const press = char => {
+const press = (char, timeStamp = now) => {
     input.value += char;
-    context.handleTypingInput({data: char});
+    context.handleTypingInput({data: char, timeStamp});
 };
 const wrong = answer[0].toLowerCase() === 'z' ? 'X' : 'Z';
 press(wrong);
@@ -72,17 +88,28 @@ press(answer[0]);
 assert.equal(parts.lastKey.dataset.state, 'hit');
 assert.equal(keys.find(key => key.dataset.key === answer[0].toUpperCase()).dataset.state, 'hit');
 assert.equal(parts.callout.dataset.effect, 'hit');
-for (const char of answer.slice(1)) press(char);
+now = 9600;
+for (const char of answer.slice(1)) press(char, 9000);
+assert.equal(run('timeRecords[0]'), 2);
 assert.equal(scene.dataset.outcome, 'won');
 assert.equal(parts.technique.textContent, '旋風キック');
 assert.equal(parts.enemyHp.textContent, 'HP 0 / ' + answer.length);
 
+now = 12600;
 run('nextQuestion()');
+assert.equal(run('questionStartTime'), null);
 assert.equal(scene.dataset.outcome, undefined);
 assert.equal(parts.lastKey.textContent, '…');
 assert.equal(parts.playerHp.textContent, 'HP 90 / 100');
 const nextAnswer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
-for (const char of nextAnswer) press(char);
+// Finishing the old question and preparing the next one never enter the average.
+now = 16600;
+press(nextAnswer[0]);
+assert.equal(run('questionStartTime'), 16600);
+assert.equal(renderJobs.size, 0);
+now = 17600;
+for (const char of nextAnswer.slice(1)) press(char);
+assert.equal(run('timeRecords[1]'), 1);
 assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
 run('showResults()');
@@ -92,6 +119,7 @@ assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>' 
 assert(get('typing-result-metrics').innerHTML.includes('<dt>スコア</dt><dd>' + (correct * 10 + 250).toLocaleString('ja-JP')));
 assert(get('typing-award-detail').textContent.includes('ノーミス撃破 1'));
 assert(get('quiz-result').classList.contains('ib-result'));
+assert.equal(get('average-time').textContent, '1.5');
 
 run("resetQuiz(); startQuiz('typing')");
 const expected = run('typingCharElements[0].dataset.targetChar');
@@ -121,7 +149,7 @@ for (const mode of ['en2ja', 'ja2en']) {
     assert(get('typing-result-metrics').classList.contains('hidden'));
     assert(!get('quiz-result').classList.contains('ib-result'));
 }
-console.log('PASS: phrase typing menu, shared fighters and keyboard, HP and no-miss finisher, results, and both multiple-choice modes.');
+console.log('PASS: phrase typing battle, HP and both outcomes, render delays excluded from average, and multiple-choice modes.');
 
 function node(initialClasses = '') {
     const classes = new Set(initialClasses.split(/\s+/).filter(Boolean));

@@ -1957,7 +1957,8 @@
         let quizMode = 'en2ja'; 
         
         let timerInterval;
-        let questionStartTime = 0;
+        let questionStartTime = null;
+        let typingReadyFrame = null;
         let hasMadeMistake = false; 
         let timeRecords = []; 
         let autoNextInterval = null;
@@ -2004,21 +2005,39 @@
             return ['⚔️ バトルの完走者', 'すべての敵を撃破！ 次はノーミス撃破を狙おう。'];
         }
         
-        function startTimer() {
+        function cancelQuizTimer() {
             clearInterval(timerInterval);
+            timerInterval = null;
+            if (typingReadyFrame !== null) cancelAnimationFrame(typingReadyFrame);
+            typingReadyFrame = null;
+            questionStartTime = null;
+        }
+
+        function startTimer(startedAt = performance.now()) {
+            cancelQuizTimer();
             const timerDisplay = document.getElementById('quiz-timer');
             timerDisplay.textContent = '0.0秒';
-            questionStartTime = Date.now();
+            questionStartTime = startedAt;
             
             timerInterval = setInterval(() => {
-                const current = ((Date.now() - questionStartTime) / 1000).toFixed(1);
+                const current = ((performance.now() - questionStartTime) / 1000).toFixed(1);
                 timerDisplay.textContent = current + '秒';
             }, 100);
         }
 
-        function stopTimer() {
-            clearInterval(timerInterval);
-            return ((Date.now() - questionStartTime) / 1000).toFixed(1);
+        function startTypingTimerAfterPaint() {
+            cancelQuizTimer();
+            document.getElementById('quiz-timer').textContent = '0.0秒';
+            // Start after the browser has had a chance to paint the newly built question.
+            typingReadyFrame = requestAnimationFrame(() => {
+                typingReadyFrame = requestAnimationFrame(() => startTimer());
+            });
+        }
+
+        function stopTimer(endedAt = performance.now()) {
+            const elapsed = questionStartTime === null ? 0 : Math.max(0, endedAt - questionStartTime);
+            cancelQuizTimer();
+            return (elapsed / 1000).toFixed(1);
         }
 
         function startAutoNext(isLastQuestion) {
@@ -2147,7 +2166,7 @@
                 updateEnemyDialogue('start');
                 document.getElementById('perfect-status').textContent = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
                 
-                startTimer();
+                startTypingTimerAfterPaint();
 
             } else {
                 optionsContainer.classList.remove('hidden');
@@ -2261,7 +2280,7 @@
             updateEnemyDialogue('victory');
             document.getElementById('perfect-status').textContent = '🔥 次の挑戦でリベンジ！';
             clearAutoNext();
-            clearInterval(timerInterval);
+            cancelQuizTimer();
             document.getElementById('hidden-typing-input').disabled = true;
             
             const feedbackMsg = document.getElementById('feedback-message');
@@ -2274,8 +2293,12 @@
         function handleTypingInput(event) {
             const hiddenInput = document.getElementById('hidden-typing-input');
             if (quizMode !== 'typing' || hiddenInput.disabled || event?.isComposing) return;
+            const handledAt = performance.now();
+            const inputAt = event?.timeStamp > 0 && event.timeStamp <= handledAt ? event.timeStamp : handledAt;
             const rawVal = hiddenInput.value;
             const typedChars = rawVal.replace(/[^a-zA-Z]/g, '');
+            // A fast first key still counts even if it arrives before the paint callback.
+            if (questionStartTime === null && typedChars.length) startTimer(inputAt);
             const correctChars = typingCharElements.map(span => span.dataset.targetChar).join('');
             const feedbackMsg = document.getElementById('feedback-message');
 
@@ -2388,16 +2411,16 @@
             }
 
             if (completed) {
-                finishTypingQuestion();
+                finishTypingQuestion(inputAt);
             }
         }
 
-        function finishTypingQuestion() {
+        function finishTypingQuestion(inputAt) {
             const hiddenInput = document.getElementById('hidden-typing-input');
             if (hiddenInput.disabled) return;
             const feedbackMsg = document.getElementById('feedback-message');
             
-            const timeTaken = stopTimer();
+            const timeTaken = stopTimer(inputAt);
             timeRecords.push(parseFloat(timeTaken)); 
 
             hiddenInput.disabled = true;
@@ -2475,6 +2498,7 @@
 
         function showResults(isGameOver = false) {
             clearAutoNext();
+            cancelQuizTimer();
             closeTypingBattle();
             const isTyping = quizMode === 'typing';
             const result = document.getElementById('quiz-result');
@@ -2518,7 +2542,7 @@
         function resetQuiz() {
             clearAutoNext();
             closeTypingBattle();
-            clearInterval(timerInterval);
+            cancelQuizTimer();
             document.getElementById('quiz-timer').textContent = '0.0秒';
             document.getElementById('quiz-result').classList.add('hidden');
             document.getElementById('quiz-setup').classList.remove('hidden');
@@ -2774,7 +2798,7 @@
             if (typeof VocabQuest !== 'undefined') VocabQuest.leave();
             if (tabName === 'vocab') VocabQuest.open();
             clearAutoNext(); 
-            clearInterval(timerInterval);
+            cancelQuizTimer();
             if(reorderGameActive) endReorderGame(true);
             if(typeof endShootGame === 'function' && shootGameActive) endShootGame(true);
             if(whGameActive) endWhGame(true);
