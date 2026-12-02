@@ -43,12 +43,19 @@ execute('for(const w of vocabularyData){const o=VocabQuest.options(w);if(o.lengt
 execute('VocabQuest.open()');
 const map = node('view-vocab').innerHTML;
 click('start',1); assert.equal(node('view-vocab').innerHTML,map,'locked stage cannot launch');
+node('main-panel').scrollTop = 600;
 click('start',0);
+assert.equal(node('main-panel').scrollTop, 0);
+assert.match(node('view-vocab').innerHTML, /class="vq-question vq-card"/);
+assert.match(node('view-vocab').innerHTML, /class="app-return-button" data-map><span aria-hidden="true">←<\/span> マップへ/);
 for(let i=0;i<10;i++)answer(i>=2);
 assert(node('view-vocab').innerHTML.includes('RETRY'));
 answer(false); answer(); answer(); // repeated retry does not add score
 assert(node('view-vocab').innerHTML.includes('8 / 10問正解'));
+assert.doesNotMatch(node('view-vocab').innerHTML, /class="vq-question vq-card"/);
 assert.equal(JSON.parse([...storage.values()][0]).stars['stage-1'],1);
+click('map');
+assert.doesNotMatch(node('view-vocab').innerHTML, /class="vq-result vq-card"/);
 context=boot(); execute('VocabQuest.open()');
 assert(node('view-vocab').innerHTML.includes('1 / 130 ステージ'));
 click('start',0); for(let i=0;i<10;i++)answer(i>=3); for(let i=0;i<3;i++)answer();

@@ -146,22 +146,23 @@ const SpeechReview = (function createSpeechReview(art) {
 
     function render() {
         const host = root();
+        const closeButton = '<button type="button" class="app-return-button" data-sr="close"><span aria-hidden="true">←</span> フレーズ集へ</button>';
         if (position >= deck.length) {
             const message = deck.length ? '全' + deck.length + 'フレーズを言えました！' : '復習できるフレーズがありません';
             host.innerHTML = `<div class="sr-card sr-summary">
+                <div class="app-return-row">${closeButton}</div>
                 <h2 tabindex="-1">${message}</h2>
                 ${deck.length ? '<button type="button" class="sr-primary" data-sr="again">最初からもう一度</button>' : ''}
-                <button type="button" class="sr-secondary" data-sr="close">フレーズ集に戻る</button>
             </div>`;
             host.querySelector('h2')?.focus();
             return;
         }
         const {phrase, scene, tile} = deck[position];
         const supported = Boolean(recognitionType());
-        host.innerHTML = `<div class="sr-top">
-            <button type="button" class="sr-secondary" data-sr="close">‹ フレーズ集</button>
-            <div class="sr-count"><span>${position + 1} / ${deck.length} 場面</span>
+        host.innerHTML = `<div class="sr-top app-return-row app-return-sticky">
+            <div class="sr-count app-return-context"><span>${position + 1} / ${deck.length} 場面</span>
                 <progress value="${position}" max="${deck.length}" aria-label="練習した場面数"></progress></div>
+            ${closeButton}
             </div>
             <article class="sr-card">
                 <div class="sr-scene">
@@ -446,8 +447,8 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-entry p {margin-top:2px; color:#345651; font-size:13px}
         .sr-entry button {flex:none}
         #view-speech-review {max-width:940px; margin:auto; color:#173330}
-        .sr-top {display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px}
-        .sr-count {display:grid; justify-items:end; gap:4px; font-size:13px; font-weight:800}
+        .sr-top {margin-bottom:12px}
+        .sr-count {display:grid; justify-items:start; gap:4px; font-size:13px; font-weight:800}
         .sr-count progress {width:min(26vw,150px); height:6px; accent-color:#15776a}
         .sr-card {border:1px solid #c9ddd7; border-radius:18px; overflow:hidden; background:#fbfcf8}
         .sr-image {width:100%; aspect-ratio:2; background-image:var(--sr-art); background-size:200% 500%; background-repeat:no-repeat; background-color:#e2eee7}
@@ -497,7 +498,7 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-hint small {display:block; margin-bottom:6px}
         .sr-hint .sr-secondary {margin-top:5px}
         .sr-privacy {margin-top:10px; font-size:11px; line-height:1.5; color:#47645f}
-        .sr-summary button {margin:10px 6px 0 0}
+        .sr-summary > button {margin:10px 6px 0 0}
         @media (min-width:720px) {
             .sr-card:has(.sr-image) {display:grid; grid-template-columns:44% minmax(0,1fr)}
         }

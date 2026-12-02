@@ -305,8 +305,6 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         .ib-result-metrics dt {font-size: 12px; font-weight: 800; color: #435679}
         .ib-result-metrics dd {margin: 2px 0 0; color: #332e8f; font-size: clamp(20px, 5vw, 32px); font-weight: 900; font-variant-numeric: tabular-nums}
         .ib-phrase-play, #quiz-result.ib-result {width: 100%; max-width: 760px; margin: 0 auto}
-        .ib-phrase-play .ib-phrase-controls {display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; background: #121e34}
-        .ib-phrase-play .ib-phrase-controls .ib-link {position: static; white-space: normal}
         .ib-phrase-play #quiz-status-row {margin: 0; gap: 8px; flex-wrap: wrap; padding: 8px 10px}
         .ib-phrase-play #quiz-status-row > span {background: #263858; color: #f4e0a4; font-size: 12px}
         .ib-phrase-play #quiz-question-card {background: #1b2b49; border-color: #415b80; min-height: auto; margin: 0; padding: 12px; width: calc(100% - 20px)}
@@ -536,8 +534,10 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
             <div class="ib-console" data-part="console">
                 <div class="ib-console-top"><span>${courses[run.course]}・${modes[run.mode].label} ／ <span data-part="combo"></span></span>
                     <div class="ib-controls"><button type="button" class="ib-link ib-sound" data-action="sound" aria-pressed="${soundEnabled}">${soundLabel()}</button>
-                        <button type="button" class="ib-link ib-menu-link" data-action="menu" hidden>メニュー</button>
-                        <button type="button" class="ib-link" data-action="pause">一時停止</button></div></div>
+                        <button type="button" class="ib-link" data-action="pause">一時停止</button>
+                        <button type="button" class="app-return-button ib-menu-link" data-action="menu" hidden><span aria-hidden="true">←</span> モード選択へ</button>
+                    </div>
+                </div>
                 <div class="ib-usage" data-part="usage"></div>
                 <p class="ib-prompt" data-part="prompt"></p>
                 <div class="ib-sentence" lang="en" data-part="hint"></div>
@@ -623,12 +623,14 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         ui.result.hidden = false;
         const attempted = run.deck.slice(0, run.index + 1);
         const victoryTitle = run.course === 'all' ? 'バトル勝利！' : '１周クリア！';
-        ui.result.innerHTML = `<h2 class="ib-title" tabindex="-1">${run.won ? victoryTitle : '自分のHPが０になりました'}</h2>
+        ui.result.innerHTML = `<div class="app-return-row">
+                <button type="button" class="app-return-button" data-action="menu"><span aria-hidden="true">←</span> モード選択へ</button>
+            </div>
+            <h2 class="ib-title" tabindex="-1">${run.won ? victoryTitle : '自分のHPが０になりました'}</h2>
             ${resultMetrics(run.correctKeys, run.mistakes, run.score)}
             <p>${courses[run.course]} ／ ${run.completed.length} / ${run.deck.length} 文完成</p>
             <p>最大 ${run.bestCombo} COMBO ／ ミス ${run.mistakes}回</p>
             <button type="button" class="ib-primary" data-action="start">もう一度挑戦</button>
-            <button type="button" class="ib-link" data-action="menu" style="margin-top:8px">モード選択に戻る</button>
             <ol class="ib-review">${attempted.map(q => `<li><span lang="en">${answerHTML(q)}</span>
                 <small>${esc(q.ja)}<br>${usages[q.usage]}　${esc(q.explanation)}</small></li>`).join('')}</ol>`;
         ui.result.querySelector('h2')?.focus();

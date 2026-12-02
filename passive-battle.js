@@ -271,19 +271,36 @@ const PassiveBattle = (function createPassiveBattle() {
         if (!panel) return;
         const q=run.deck[run.index];
         const hand=(kind,label,values)=>`<div><div class="pb-hand-label">${label}</div><div class="pb-cards">${values.map(v=>`<button type="button" class="pb-card" data-action="select" data-kind="${kind}" data-value="${v}" aria-pressed="${run[kind]===v}" ${paused || (kind==='be' ? !!run.be : !run.be) ? 'disabled' : ''}>${v}</button>`).join('')}</div></div>`;
-        panel.innerHTML=`<div class="pb-console-top"><span>第${run.index+1}問 ・ ${run.combo} COMBO ・ ${run.damage} DAMAGE</span><button type="button" class="pb-link" data-action="pause">${paused?'再開':'一時停止'}</button></div>
+        panel.innerHTML=`<div class="pb-console-top">
+            <span>第${run.index+1}問 ・ ${run.combo} COMBO ・ ${run.damage} DAMAGE</span>
+            <div class="app-return-row">
+                <button type="button" class="pb-link" data-action="pause">${paused?'再開':'一時停止'}</button>
+                ${paused?'<button type="button" class="app-return-button" data-action="menu"><span aria-hidden="true">←</span> 遊び方へ</button>':''}
+            </div>
+        </div>
         <div class="pb-question"><div class="pb-question-art">${illustration(q)}</div><div><span class="pb-time">${esc(q.time)}</span><p class="pb-prompt">${esc(q.ja)}</p></div></div>
         <div class="pb-sentence"><span>${esc(q.subject)}</span><span class="pb-slot">${run.be||'①'}</span><span class="pb-slot">${run.verb||'②'}</span><span>${esc(q.tail)}</span></div>
         <div class="pb-hand">${hand('be','① be動詞 → ジャブ',q.beCards)}${hand('verb','② 過去分詞 → 強攻撃',q.verbCards)}</div>
         <div class="pb-feedback" role="status" aria-live="polite">${esc(run.feedback)}</div>
-        ${paused?'<div class="pb-paused">一時停止中<button type="button" class="pb-link" data-action="menu">遊び方に戻る</button></div>':''}`;
+        ${paused?'<div class="pb-paused">一時停止中</div>':''}`;
     }
     function render() {
         const host=root(); if (!host) return;
         if (!run) {
             host.innerHTML=`<div class="pb-shell pb-hero"><p class="pb-eyebrow">PASSIVE / COMBO BATTLE</p><h2 class="pb-title">正解をつなげて、攻め続けろ。</h2><div class="pb-demo">${illustration(questions[2])}</div><div class="pb-demo-pair"><span class="pb-mini">was</span><span class="pb-mini">broken</span></div><div class="pb-rules"><p><strong>① be動詞でジャブ</strong>　正解すると相手の攻撃を足止め！</p><p><strong>② 過去分詞で強攻撃</strong>　正解ですぐ次の問題。演出中も選べる！</p><p><strong>③ 相手の攻撃に注意</strong>　赤いゲージが満タンで被弾。自分か相手のHPが０になるまでバトル継続！ 自分は３回被弾で敗北。</p><p>相手のHPは1800。ジャブ20・強攻撃100・６枚連続正解で必殺技200ダメージ！ 全36問から出題。ミスしてもすぐ選び直せます。</p></div><p>相手の攻撃速度</p><div class="pb-speed">${[['slow','ゆっくり'],['normal','ふつう'],['fast','速い']].map(([key,label])=>`<button type="button" data-action="speed" data-value="${key}" aria-pressed="${speed===key}">${label}</button>`).join('')}</div>${button('start','バトル開始！')}</div>`;
         } else if (run.finished) {
-            host.innerHTML=`<div class="pb-shell pb-result"><p class="pb-eyebrow">${run.won?'VICTORY':'TRY AGAIN'}</p><h2 class="pb-title">${run.won?'相手のHPが０！ バトル勝利！':'今回は相手の勝ち。もう一度！'}</h2><p class="pb-score">${run.hits.length} 文完成 ・ 最大 ${run.bestCombo} COMBO</p><p>${run.damage} DAMAGE ・ 残りHP ${run.hp} / 3</p><p class="pb-muted">英文一発正解 ${run.perfect} 問</p><ol class="pb-review">${run.deck.slice(0,run.index+1).map((q,i)=>`<li>${i<run.hits.length?'✓':'復習'} ${esc(q.subject)} <b>${q.be} ${q.verb}</b> ${esc(q.tail)}<small>${esc(q.ja)}</small></li>`).join('')}</ol>${button('start','もう一度挑戦')}<div style="margin-top:14px">${button('menu','速さ・遊び方を変更')}</div></div>`;
+            host.innerHTML=`<div class="pb-shell pb-result">
+                <div class="app-return-row">
+                    <button type="button" class="app-return-button" data-action="menu"><span aria-hidden="true">←</span> 速さ・遊び方へ</button>
+                </div>
+                <p class="pb-eyebrow">${run.won?'VICTORY':'TRY AGAIN'}</p>
+                <h2 class="pb-title">${run.won?'相手のHPが０！ バトル勝利！':'今回は相手の勝ち。もう一度！'}</h2>
+                <p class="pb-score">${run.hits.length} 文完成 ・ 最大 ${run.bestCombo} COMBO</p>
+                <p>${run.damage} DAMAGE ・ 残りHP ${run.hp} / 3</p>
+                <p class="pb-muted">英文一発正解 ${run.perfect} 問</p>
+                <ol class="pb-review">${run.deck.slice(0,run.index+1).map((q,i)=>`<li>${i<run.hits.length?'✓':'復習'} ${esc(q.subject)} <b>${q.be} ${q.verb}</b> ${esc(q.tail)}<small>${esc(q.ja)}</small></li>`).join('')}</ol>
+                ${button('start','もう一度挑戦')}
+            </div>`;
             stopClock();
         } else {
             host.innerHTML='<div class="pb-shell pb-battle-layout"><div class="pb-stage-panel"><div class="pb-live-arena" aria-label="対戦ステージ"></div><div class="pb-danger">相手の攻撃まで <span>— 満タンで被弾！</span><div class="pb-enemy-track" aria-hidden="true"><i></i></div></div></div><div class="pb-console"></div></div>';

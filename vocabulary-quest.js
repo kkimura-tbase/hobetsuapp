@@ -68,6 +68,7 @@ const VocabQuest = (function createVocabQuest() {
         advanceTimer = null;
     }
     const el = () => document.getElementById('view-vocab');
+    const mapButton = '<button type="button" class="app-return-button" data-map><span aria-hidden="true">←</span> マップへ</button>';
     const esc = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     function choiceLabel(meaning) {
         const splitAt = meaning.search(/[／/]/);
@@ -125,6 +126,8 @@ const VocabQuest = (function createVocabQuest() {
         if (stage.boss) pool.sort((a,b) => (progress.mistakes[b.id] || 0) - (progress.mistakes[a.id] || 0));
         run = {index, stage, queue: pool.slice(0,10), cursor: 0, score: 0, wrong: [], retry: false, locked: false, finished: false};
         question();
+        const panel = document.getElementById('main-panel');
+        if (panel) panel.scrollTop = 0;
     }
     // Exclude overlapping meanings and the same English expression from distractors.
     function meanings(word) { return word.ja.split(/[／/、。；;（）()]/).map(s=>s.replace(/[〜～…\s]/g,'')).filter(Boolean); }
@@ -141,7 +144,10 @@ const VocabQuest = (function createVocabQuest() {
         run.locked = false;
         const word = run.queue[run.cursor];
         const choices = options(word);
-        shell(`<div class="vq-stats"><button data-map>← マップへ</button><span>${stageLabel(run.stage)} · ${run.retry ? '解き直し' : `問題 ${run.cursor+1} / ${run.queue.length}`}</span><span>⭐ ${run.score} 正解</span></div>
+        shell(`<div class="vq-stats app-return-row app-return-sticky">
+                <span class="app-return-context">${stageLabel(run.stage)} · ${run.retry ? '解き直し' : `問題 ${run.cursor+1} / ${run.queue.length}`} · ⭐ ${run.score} 正解</span>
+                ${mapButton}
+            </div>
             <progress class="vq-progress" max="${run.queue.length}" value="${run.cursor}"></progress>
             <div class="vq-question vq-card"><p class="vq-eyebrow">${run.retry ? 'RETRY · 星は最初の回答で決まります' : run.stage.boss ? 'BOSS REVIEW · 苦手を乗り越えよう' : `重要度 ${esc(word.rank)} · ${esc(word.category)}`}</p><h3><button data-speak class="vq-speak" aria-label="${esc(word.en)} の発音を聞く">${esc(word.en)}</button></h3><p id="vq-speech-status" class="vq-note" role="status">単語をタップすると発音します 🔊</p><p>日本語の意味を選ぼう</p></div>
             <div class="vq-options">${choices.map((choice,i)=>`<button data-answer="${i}"><span>${i+1}</span>${choiceLabel(choice)}</button>`).join('')}</div>
@@ -195,7 +201,19 @@ const VocabQuest = (function createVocabQuest() {
         const reward = rating && fresh && run.stage.boss;
         if (reward) progress.mascot = Math.ceil(run.stage.number / 5) - 1;
         save();
-        shell(`<div class="vq-result vq-card"><div class="vq-avatar">${reward ? mascots[progress.mascot] : rating ? '🏆' : '🌱'}</div><h3>${rating ? 'ステージクリア！' : 'もう一度チャレンジ！'}</h3><div class="vq-stars">${'★'.repeat(rating)}${'☆'.repeat(3-rating)}</div><p>最初の回答：${run.score} / ${Math.min(10,run.stage.words.length)}問正解</p><p>${run.wrong.length ? '間違えた単語の解き直しも完了！' : '全問、最初の挑戦で正解！'}</p><p>${reward ? '🎁 宝箱オープン！ 新しい仲間が加わった！' : rating ? '星を集めて、次の冒険へ。' : '8問以上正解で次のステージが解放されます。'}</p><div class="vq-actions">${rating && run.index+1 < stages.length && course(stages[run.index+1]) === course(run.stage) ? `<button class="vq-primary" data-start="${run.index+1}">次の冒険へ →</button>` : ''}<button class="vq-primary" data-start="${run.index}">もう一度挑戦</button><button data-map>マップへ戻る</button></div></div>`);
+        shell(`<div class="vq-result vq-card">
+            <div class="app-return-row">${mapButton}</div>
+            <div class="vq-avatar">${reward ? mascots[progress.mascot] : rating ? '🏆' : '🌱'}</div>
+            <h3>${rating ? 'ステージクリア！' : 'もう一度チャレンジ！'}</h3>
+            <div class="vq-stars">${'★'.repeat(rating)}${'☆'.repeat(3-rating)}</div>
+            <p>最初の回答：${run.score} / ${Math.min(10,run.stage.words.length)}問正解</p>
+            <p>${run.wrong.length ? '間違えた単語の解き直しも完了！' : '全問、最初の挑戦で正解！'}</p>
+            <p>${reward ? '🎁 宝箱オープン！ 新しい仲間が加わった！' : rating ? '星を集めて、次の冒険へ。' : '8問以上正解で次のステージが解放されます。'}</p>
+            <div class="vq-actions">
+                ${rating && run.index+1 < stages.length && course(stages[run.index+1]) === course(run.stage) ? `<button class="vq-primary" data-start="${run.index+1}">次の冒険へ →</button>` : ''}
+                <button class="vq-primary" data-start="${run.index}">もう一度挑戦</button>
+            </div>
+        </div>`);
     }
     function mount() {
         document.getElementById('vocabulary-quest-style')?.remove();

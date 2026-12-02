@@ -75,8 +75,12 @@ run("switchTab('quiz')");
 assert(get('view-grammar').classList.contains('hidden'));
 assert(get('view-passive').classList.contains('hidden'));
 assert(!html.includes('id="tab-order"'));
-run("startQuiz('typing')");
+const typingStart = html.match(/<button[^>]*id="quiz-start-typing"[^>]*onclick="([^"]+)"[^>]*>([\s\S]*?)<\/button>/);
+assert(typingStart?.[2].includes('ゲーム開始'));
+assert(!get('quiz-setup').classList.contains('hidden'));
+run(typingStart[1]);
 assert(play.classList.contains('ib-phrase-play'));
+assert(!play.classList.contains('hidden'));
 assert(!get('typing-stage-panel').classList.contains('hidden'));
 assert(get('battle-ui').innerHTML.includes('data:image/webp;base64,'));
 assert(get('typing-keyboard').innerHTML.includes('JIS キーボード'));
@@ -131,6 +135,8 @@ assert.equal(run('timeRecords[1]'), 1);
 assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
 run('showResults()');
+assert(play.classList.contains('hidden'));
+assert(!get('quiz-result').classList.contains('hidden'));
 const correct = answer.length + nextAnswer.length;
 const accuracy = (100 * correct / (correct + 1)).toFixed(1) + '%';
 assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>' + accuracy));
@@ -156,6 +162,16 @@ defeat.callback();
 assert.equal(get('result-title').textContent, 'GAME OVER...');
 assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>0.0%'));
 
+const quizExit = html.match(/<button[^>]*class="app-return-button" id="quiz-exit" onclick="([^"]+)"/);
+assert(quizExit);
+run(`resetQuiz(); ${typingStart[1]}; ${quizExit[1]}`);
+assert(get('view-quiz').classList.contains('hidden'));
+assert.equal(get('tab-list').attrs['aria-current'], 'page');
+assert.equal(run('questionStartTime'), null);
+run("switchTab('quiz')");
+assert(play.classList.contains('hidden'));
+assert(!get('quiz-setup').classList.contains('hidden'));
+
 for (const mode of ['en2ja', 'ja2en']) {
     context.resetQuiz();
     context.startQuiz(mode);
@@ -168,7 +184,31 @@ for (const mode of ['en2ja', 'ja2en']) {
     assert(get('typing-result-metrics').classList.contains('hidden'));
     assert(!get('quiz-result').classList.contains('ib-result'));
 }
-console.log('PASS: phrase typing battle, HP and both outcomes, render delays excluded from average, and multiple-choice modes.');
+console.log('PASS: phrase typing battle, start button, HP and both outcomes, render delays excluded from average, and multiple-choice modes.');
+
+for (const [tab, game] of [['shoot', 'Shoot'], ['wh', 'Wh']]) {
+    const gamePlay = get(tab + '-play');
+    const setup = get(tab + '-setup');
+    run(`switchTab('${tab}'); start${game}Game()`);
+    assert(gamePlay.classList.contains('action-game-play'));
+    assert(!gamePlay.classList.contains('hidden'));
+    assert(setup.classList.contains('hidden'));
+    if (tab === 'shoot') {
+        run('shootTargets.find(target => target.isAns).y = -90');
+        renderAt(now + 16);
+        assert(timeoutJobs.has(run('shootNextQuestionTimeout')));
+    }
+    run("switchTab('list')");
+    assert(!run(tab + 'GameActive'));
+    assert(gamePlay.classList.contains('hidden'));
+    assert(!setup.classList.contains('hidden'));
+    if (tab === 'shoot') assert(!timeoutJobs.has(run('shootNextQuestionTimeout')));
+
+    run(`switchTab('${tab}'); start${game}Game(); end${game}Game(false)`);
+    assert(gamePlay.classList.contains('hidden'));
+    assert(!get(tab + '-result').classList.contains('hidden'));
+}
+console.log('PASS: action games return to setup when quit, restart, and show results after a game ends.');
 
 function node(initialClasses = '') {
     const classes = new Set(initialClasses.split(/\s+/).filter(Boolean));
@@ -187,7 +227,11 @@ function node(initialClasses = '') {
             delete this.attrs[name];
             if (name === 'data-state') delete this.dataset.state;
         },
-        appendChild(child) { this.children.push(child); },
+        appendChild(child) { this.children.push(child); child.parentNode = this; },
+        remove() {
+            const parent = this.parentNode;
+            if (parent) parent.children = parent.children.filter(child => child !== this);
+        },
         addEventListener() {},
         focus() { this.focused = true; },
         setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },

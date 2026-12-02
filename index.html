@@ -32,19 +32,19 @@
             font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
             color: var(--app-ink);
             background: radial-gradient(ellipse at 50% 0%, #e1edf8, #edf2f7 65%, #e8eff6 100%);
-            padding-block: clamp(8px, 1.5vw, 20px);
+            padding-block: clamp(5px, 1vh, 10px);
         }
 
         #app-shell { max-width: 1500px; padding-inline: clamp(8px, 2vw, 28px); }
-        .app-header { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; flex-shrink: 0; }
+        .app-header { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; flex-shrink: 0; }
         .app-brand-mark {
-            display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px;
-            color: #fff; background: #243b67; border: 1px solid #395787; border-radius: 11px;
+            display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px;
+            color: #fff; background: #243b67; border: 1px solid #395787; border-radius: 8px;
         }
-        .app-header h1 { font-size: clamp(19px, 2.4vw, 29px); font-weight: 850; line-height: 1.25; }
+        .app-header h1 { font-size: clamp(18px, 2vw, 24px); font-weight: 850; line-height: 1.25; }
         #feature-nav {
             display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
-            margin-bottom: 12px; padding: 5px; flex-shrink: 0; border: 1px solid var(--app-edge);
+            margin-bottom: 6px; padding: 4px; flex-shrink: 0; border: 1px solid var(--app-edge);
             border-radius: 13px; background: #f8fbfe;
         }
         #feature-nav > button {
@@ -59,13 +59,48 @@
         #feature-nav > button[aria-current="page"] { background: #243e70; border-color: #243e70; color: #fff; }
         #app-shell button:focus-visible { outline: 2px solid #2c78b4; outline-offset: 3px; }
         #main-panel {
-            min-height: 0; padding: clamp(12px, 2vw, 26px);
+            min-height: 0; padding: clamp(8px, 1.5vw, 20px);
             border: 1px solid var(--app-edge); border-radius: var(--app-radius);
             background: #fdfefe; box-shadow: 0 12px 35px #19375313;
         }
         #main-panel > :is(#view-list, #view-quiz, #view-grammar, #view-vocab, #view-shoot, #view-wh, #view-admin) {
             width: 100%; max-width: 1320px; margin-inline: auto;
         }
+        #app-shell:has(
+            #main-panel > :not(.hidden) > :is(.action-game-play, .ib-phrase-play):not(.hidden),
+            #view-grammar:not(.hidden) > section:not(.hidden) :is(.ib-console:not([hidden]), .pb-battle-layout),
+            #view-vocab:not(.hidden) > .vq-question
+        ) > :is(.app-header, #feature-nav),
+        #view-vocab:has(> .vq-question) > .vq-hero {
+            display: none;
+        }
+        #main-panel:has(:is(#view-shoot, #view-wh):not(.hidden) > .action-game-play:not(.hidden)) {
+            padding: 0; border: 0; overflow: hidden; background: transparent; box-shadow: none; transition: none;
+        }
+        #main-panel:has(> #view-quiz:not(.hidden) > .ib-phrase-play:not(.hidden)) {
+            padding: 4px 0; border: 0; background: transparent; box-shadow: none; transition: none;
+        }
+        #view-quiz:has(> .ib-phrase-play:not(.hidden)) { padding-bottom: 0; }
+        :is(#view-shoot, #view-wh) > .action-game-play { min-height: 0; }
+        #wh-play > div { flex: 1 1 auto; min-height: 0; }
+        #shoot-prompt { padding: 6px 10px 8px; }
+        #wh-answers { gap: 8px; padding: 8px; }
+        #wh-answers > button { min-height: 44px; padding-block: 5px; }
+        .app-return-row:not(.hidden) { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+        .app-return-sticky { position: sticky; top: 0; z-index: 35; background: #fdfefe; }
+        .app-return-context { margin-inline-end: auto; min-width: 0; }
+        #app-shell .app-return-button:not([hidden]) {
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 5px;
+            min-height: 44px; padding: 4px 10px; border: 1px solid #9c6b1d; border-radius: 9px;
+            background: #ffe4a0; color: #242039; font-size: 13px; font-weight: 850; white-space: nowrap;
+        }
+        #app-shell .app-return-button:hover { background: #ffd46c; }
+        #app-shell .app-return-button:focus-visible { outline-color: #2c78b4; }
+        #app-shell .action-game-exit {
+            display: inline-grid; flex-shrink: 0; place-items: center; min-width: 44px; min-height: 44px;
+            padding-inline: 6px; border-radius: 8px; background: #344865; color: #fff; font-size: 12px; font-weight: 750;
+        }
+        #app-shell .action-game-exit:hover { background: #475f82; }
         #view-list .app-section-head {
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
             padding: 3px 0 10px; margin-bottom: 14px; border-bottom: 1px solid var(--app-edge);
@@ -81,15 +116,16 @@
             border-radius: var(--app-radius); background: var(--app-surface);
         }
         #app-shell :is(#quiz-setup, #shoot-setup, #wh-setup) h2 { color: var(--app-ink); font-weight: 850; }
-        .app-mode-grid { display: grid; gap: 9px; }
+        #app-shell #quiz-setup { max-width: 560px; }
+        #quiz-start-typing { width: 100%; min-height: 50px; margin-top: 12px; font-size: 1.125rem; }
+        .app-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
         .app-mode-grid button, .app-primary-button {
             min-height: 44px; padding: 10px 12px; border-radius: 10px;
             border: 1px solid var(--app-edge); background: #fff; color: var(--app-ink); font-weight: 800;
         }
         .app-mode-grid button:hover { background: #edf4fb; border-color: #93b4d5; }
-        .app-mode-grid .app-primary-button, .app-primary-button { background: #244b94; color: #fff; border-color: #244b94; }
-        .app-mode-grid .app-primary-button:hover, .app-primary-button:hover { background: #19396f; }
-        .app-mode-grid small { display: block; font-size: 12px; font-weight: 650; opacity: .9; }
+        .app-primary-button { background: #244b94; color: #fff; border-color: #244b94; }
+        .app-primary-button:hover { background: #19396f; }
         .app-quiet-button {
             display: inline-block; padding: 7px 12px; min-height: 36px; border: 1px solid var(--app-edge);
             border-radius: 9px; background: #fff; color: var(--app-accent); font-size: 13px; font-weight: 750;
@@ -110,7 +146,8 @@
         .grammar-option small { margin-top: 3px; color: var(--app-muted); font-size: 12px; }
         #grammar-topic-bar { margin: 0 auto 10px; }
         #view-grammar > section { padding-bottom: 12px; min-width: 0; }
-        #app-shell :is(#view-infinitive, #view-passive, #grammar-topic-bar, #quiz-play.ib-phrase-play) {
+        #app-shell #view-passive .pb-live-arena { top: 44px; }
+        #app-shell :is(#view-infinitive, #view-passive, #grammar-topic-bar) {
             width: 100%; max-width: 1200px; margin-inline: auto;
         }
         #app-shell :is(.ib-menu, .pb-hero, .ib-result, .pb-result) {
@@ -129,42 +166,51 @@
 
         #quiz-response-panel { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; }
         #typing-stage-panel:not(.hidden) { width: 100%; min-width: 0; }
+        #quiz-play > .app-return-row { width: 100%; padding-inline: 6px; margin-bottom: 8px; }
+        #app-shell #quiz-play.ib-phrase-play { max-width: 880px; overflow: clip; }
+        #quiz-play.ib-phrase-play > .app-return-row { background: #121e34; margin-bottom: 0; }
+        #app-shell .ib-phrase-play .ib-fight-stage {
+            --stage-height: clamp(108px, min(24dvh, 34vw), 228px);
+        }
+        #app-shell .ib-phrase-play :is(#typing-battle-message, #quiz-status-row) { padding-block: 5px; }
+        #typing-controls .ib-link { position: static; }
+        #app-shell .ib-phrase-play #quiz-question-card { padding-block: 8px; }
+        #app-shell .ib-phrase-play .ib-key-row { height: clamp(19px, min(4.6vw, 3.65dvh), 30px); }
         #app-shell #quiz-play.ib-phrase-play #feedback-message:empty { margin: 0; min-height: 0; }
         #app-shell #quiz-play.ib-phrase-play #quiz-next-actions:not(:has(button:not(.hidden))) { display: none; }
         .pb-stage-panel { display: contents; }
+        @media (min-width: 620px) {
+            #wh-answers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        }
         @media (min-width: 720px) {
             #feature-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+            #feature-nav > button { flex-direction: row; gap: 6px; }
             .grammar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .app-mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             #phrase-list-container {
                 display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;
             }
             #phrase-list-container > * { margin-block: 0; }
         }
         @media (min-width: 980px) {
-            #feature-nav > button { flex-direction: row; gap: 7px; min-height: 45px; }
-            #app-shell :is(#quiz-play.ib-phrase-play:not(.hidden), #view-infinitive .ib-grammar-play, #view-passive .pb-battle-layout) {
+            #app-shell :is(#view-infinitive .ib-grammar-play, #view-passive .pb-battle-layout) {
                 display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start;
                 gap: 14px; padding: 14px; background: #0e182a;
             }
-            #app-shell :is(.ib-phrase-play #quiz-response-panel, #view-infinitive .ib-console, #view-passive .pb-console) {
+            #app-shell :is(#view-infinitive .ib-console, #view-passive .pb-console) {
                 align-self: stretch; min-width: 0; border-radius: 11px; background: #152239; padding: 14px;
             }
-            .ib-phrase-play #typing-stage-panel, #view-infinitive .ib-grammar-play > .ib-fight,
-            #view-passive .pb-stage-panel {
+            #view-infinitive .ib-grammar-play > .ib-fight, #view-passive .pb-stage-panel {
                 overflow: hidden; min-width: 0; border: 1px solid #364867; border-radius: 11px;
             }
-            #app-shell :is(.ib-phrase-play, .ib-grammar-play) .ib-fight-stage {
+            #app-shell .ib-grammar-play .ib-fight-stage {
                 --stage-height: clamp(205px, 25vw, 320px);
                 height: auto; aspect-ratio: 16 / 10;
             }
             #app-shell #view-passive .pb-stage-panel { display: block; }
-            #app-shell #view-passive .pb-live-arena { position: relative; border-radius: 0; }
+            #app-shell #view-passive .pb-live-arena { position: relative; top: auto; border-radius: 0; }
             #app-shell #view-passive .pb-live-arena .pb-fight-stage { height: auto; aspect-ratio: 16 / 10; }
             #app-shell #view-passive .pb-live-arena .pb-combatant { width: min(29%, 180px); bottom: 5%; }
-            #app-shell #quiz-play.ib-phrase-play #quiz-question-card { width: 100%; }
-            #app-shell #quiz-play.ib-phrase-play #typing-container { padding-inline: 0; }
-            #app-shell :is(.ib-phrase-play, .ib-grammar-play) .ib-key-row { height: clamp(22px, 2.3vw, 31px); }
+            #app-shell .ib-grammar-play .ib-key-row { height: clamp(22px, 2.3vw, 31px); }
         }
         @media (prefers-reduced-motion: reduce) {
             #feature-nav > button { transition: none; }
@@ -393,8 +439,8 @@
                         </button>
                     </div>
                 </div>
-                <div id="grammar-topic-bar" class="hidden">
-                    <button type="button" class="app-quiet-button" onclick="selectGrammarTopic(null, true)">‹ 文法項目を選ぶ</button>
+                <div id="grammar-topic-bar" class="app-return-row app-return-sticky hidden">
+                    <button type="button" class="app-return-button" onclick="selectGrammarTopic(null, true)"><span aria-hidden="true">←</span> 文法項目へ</button>
                 </div>
                 <section id="view-infinitive" class="hidden" aria-label="不定詞タイピングバトル" tabindex="-1"></section>
                 <section id="view-passive" class="hidden" aria-label="受動態カードバトル" tabindex="-1"></section>
@@ -402,21 +448,12 @@
             <div id="view-quiz" class="hidden fade-in text-center pb-10">
                 
                 <!-- クイズ設定画面 -->
-                <div id="quiz-setup" class="space-y-6 py-4">
-                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800">クイズの形式を選んでください</h2>
-                    <div class="app-mode-grid">
-                        <button type="button" onclick="startQuiz('en2ja')">
-                            英 → 和 <small>選択式</small>
-                        </button>
-                        <button type="button" onclick="startQuiz('ja2en')">
-                            和 → 英 <small>選択式</small>
-                        </button>
-                        <button type="button" onclick="startQuiz('typing')" class="app-primary-button">
-                            タイピング（バトル） <small>和 → 英</small>
-                        </button>
-                    </div>
-                    
-                    <div class="mt-8 p-4 bg-gray-50 rounded-xl max-w-sm mx-auto border border-gray-200">
+                <div id="quiz-setup">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800">タイピングバトル</h2>
+                    <button type="button" id="quiz-start-typing" class="app-primary-button" onclick="startQuiz('typing')">
+                        <i class="fas fa-play mr-2" aria-hidden="true"></i>ゲーム開始
+                    </button>
+                    <div class="mt-4 p-3 bg-white rounded-xl border border-gray-200">
                         <h3 class="font-bold text-gray-700 mb-3 text-sm">タイピングモードのヒント設定</h3>
                         <div class="flex flex-col gap-2 text-left px-4">
                             <label class="flex items-center space-x-2 text-sm text-gray-600 cursor-pointer">
@@ -433,23 +470,25 @@
                             </label>
                         </div>
                     </div>
+                    <div class="mt-4">
+                        <h3 class="font-bold text-gray-700 mb-2 text-sm">選択式クイズ</h3>
+                        <div class="app-mode-grid">
+                            <button type="button" onclick="startQuiz('en2ja')">英 → 和</button>
+                            <button type="button" onclick="startQuiz('ja2en')">和 → 英</button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- クイズプレイ画面 -->
                 <div id="quiz-play" class="hidden flex-col items-center relative">
-                    <button id="quiz-choice-return" onclick="switchTab('list')" class="absolute top-0 right-0 sm:-top-4 sm:-right-4 p-2 sm:px-4 sm:py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full sm:rounded-lg shadow-sm text-xs sm:text-sm font-bold transition-colors z-20" title="フレーズ集に戻る">
-                        <i class="fas fa-list sm:mr-1"></i><span class="hidden sm:inline"> フレーズ集に戻る</span>
-                    </button>
-                    
+                    <div class="app-return-row app-return-sticky">
+                        <div id="typing-controls" class="app-return-context hidden">
+                            <button type="button" class="ib-link ib-sound" id="typing-sound" onclick="toggleTypingSound(this)">音 ON</button>
+                        </div>
+                        <button type="button" class="app-return-button" id="quiz-exit" onclick="switchTab('list')"><span aria-hidden="true">←</span> フレーズ集へ</button>
+                    </div>
                     <div id="typing-stage-panel" class="hidden">
                         <div id="battle-ui" class="hidden w-full"></div>
-                        <div id="typing-controls" class="hidden w-full">
-                            <div class="ib-phrase-controls">
-                                <button type="button" class="ib-link" onclick="switchTab('list')">フレーズ集に戻る</button>
-                                <button type="button" class="ib-link ib-sound" id="typing-sound" onclick="toggleTypingSound(this)">音 ON</button>
-                            </div>
-                        </div>
-
                         <div id="typing-battle-message" class="hidden w-full mb-4 text-center">
                             <p id="enemy-dialogue" class="bg-gray-800 text-white rounded-xl px-4 py-2 text-sm font-bold" aria-live="polite"></p>
                             <p id="perfect-status" class="text-amber-700 text-sm font-bold mt-2" aria-live="polite"></p>
@@ -525,7 +564,7 @@
             <!-- ==============================
                  4. 新ゲーム：ワード・スナイパー (穴埋めシューティング)
             ============================== -->
-            <div id="view-shoot" class="hidden fade-in relative h-full flex flex-col pb-4">
+            <div id="view-shoot" class="hidden fade-in relative h-full flex flex-col">
                 
                 <!-- セットアップ画面 -->
                 <div id="shoot-setup" class="text-center py-8">
@@ -543,33 +582,31 @@
                 </div>
 
                 <!-- プレイ画面 -->
-                <div id="shoot-play" class="hidden flex-col flex-1 h-full w-full relative min-h-[400px]">
+                <div id="shoot-play" class="action-game-play hidden flex-col flex-1 w-full relative">
                     <!-- ヘッダーUI -->
-                    <div class="flex justify-between items-center bg-slate-800 text-white p-2 rounded-t-xl z-20 relative shadow-md">
-                        <div class="flex items-center w-1/3 gap-2">
-                            <button onclick="endShootGame(true); resetShootGame();" class="text-gray-300 hover:text-white" title="スタート画面に戻る"><i class="fas fa-arrow-left"></i></button>
-                            <div class="flex flex-col w-full">
-                                <span class="text-[10px] font-bold text-teal-300">YOU (HP)</span>
-                                <div class="h-2 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
-                                    <div id="shoot-hp-bar" class="h-full bg-teal-400 transition-all" style="width: 100%;"></div>
-                                </div>
+                    <div class="flex flex-shrink-0 items-center gap-2 bg-slate-800 text-white p-2 rounded-t-xl z-20 relative shadow-md">
+                        <div class="flex flex-col flex-1">
+                            <span class="text-[10px] font-bold text-teal-300">YOU (HP)</span>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
+                                <div id="shoot-hp-bar" class="h-full bg-teal-400 transition-all" style="width: 100%;"></div>
                             </div>
                         </div>
-                        <div class="text-center w-1/3">
+                        <div class="text-center">
                             <div class="text-[10px] font-bold text-gray-300">Lv: <span id="shoot-level-display" class="text-xs text-white">1</span> | SCORE</div>
                             <div class="font-black text-lg text-yellow-300 leading-none" id="shoot-score">0</div>
                         </div>
-                        <div class="w-1/3 text-right flex flex-col items-end">
-                            <button onclick="endShootGame(true); switchTab('list');" class="text-gray-300 hover:text-white px-2" title="やめる"><i class="fas fa-times"></i></button>
-                            <div class="mt-1 flex items-center justify-end w-full pr-1">
-                                <span class="text-[10px] font-bold text-gray-300 mr-1">AMMO:</span>
-                                <div id="shoot-ammo-display" class="text-xs tracking-tighter">⚔️⚔️⚔️</div>
-                            </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-[10px] font-bold text-gray-300">AMMO:</span>
+                            <div id="shoot-ammo-display" class="text-xs tracking-tighter">⚔️⚔️⚔️</div>
+                        </div>
+                        <div class="app-return-row">
+                            <button type="button" onclick="switchTab('list')" class="action-game-exit" aria-label="やめてフレーズ集へ">やめる</button>
+                            <button type="button" onclick="endShootGame(true)" class="app-return-button" aria-label="スタート画面に戻る"><span aria-hidden="true">←</span> 戻る</button>
                         </div>
                     </div>
 
                     <!-- 問題表示エリア -->
-                    <div class="bg-white p-4 border-b-4 border-teal-100 text-center z-20 shadow-sm relative">
+                    <div id="shoot-prompt" class="flex-shrink-0 bg-white border-b-4 border-teal-100 text-center z-20 shadow-sm relative">
                         <div class="text-xs text-gray-500 font-bold mb-1" id="shoot-ja">日本語の意味</div>
                         <div class="text-lg sm:text-xl font-bold text-gray-800 tracking-wide" id="shoot-en">
                             How <span class="bg-yellow-200 text-yellow-800 px-3 py-1 rounded mx-1">[ ? ]</span> you like it today?
@@ -601,7 +638,7 @@
             <!-- ==============================
                  4. 疑問詞特訓ビュー (落ちもの)
             ============================== -->
-            <div id="view-wh" class="hidden fade-in relative h-full flex flex-col pb-4">
+            <div id="view-wh" class="hidden fade-in relative h-full flex flex-col">
                 
                 <div id="wh-setup" class="text-center py-8">
                     <h2 class="text-xl sm:text-2xl font-black text-indigo-900 mb-4 tracking-tight"><i class="fas fa-meteor text-orange-500 mr-2"></i>疑問詞スピード仕分け！</h2>
@@ -614,15 +651,18 @@
                     </button>
                 </div>
 
-                <div id="wh-play" class="hidden flex-col items-center flex-1 h-full w-full relative min-h-[400px]">
-                    <div class="w-full relative overflow-hidden bg-slate-800 rounded-2xl shadow-inner flex flex-col h-full border-4 border-slate-700 transition-colors">
-                        <div class="flex justify-between items-center p-3 bg-slate-900/80 backdrop-blur-sm z-20 w-full text-white shadow-md">
+                <div id="wh-play" class="action-game-play hidden flex-col items-center flex-1 w-full relative">
+                    <div class="w-full relative overflow-hidden bg-slate-800 rounded-2xl shadow-inner flex flex-col border-4 border-slate-700 transition-colors">
+                        <div class="flex flex-shrink-0 justify-between items-center gap-2 px-2 py-1 bg-slate-900/80 backdrop-blur-sm z-20 w-full text-white shadow-md">
                             <div class="font-bold text-orange-400">Lv: <span id="wh-level" class="text-xl">1</span></div>
                             <div class="font-black text-xl tracking-wider">SCORE: <span id="wh-score">0</span></div>
-                            <div class="text-lg tracking-widest" id="wh-life">❤️❤️❤️</div>
+                            <div class="flex items-center gap-2">
+                                <div class="text-lg tracking-widest" id="wh-life">❤️❤️❤️</div>
+                                <button type="button" onclick="switchTab('list')" class="app-return-button" aria-label="フレーズ集に戻る"><span aria-hidden="true">←</span> 戻る</button>
+                            </div>
                         </div>
                         <div id="wh-falling-area" class="flex-1 relative w-full z-10"></div>
-                        <div class="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-slate-900/95 backdrop-blur-md relative z-20 w-full border-t-2 border-slate-700">
+                        <div id="wh-answers" class="grid grid-cols-3 flex-shrink-0 bg-slate-900/95 backdrop-blur-md relative z-20 w-full border-t-2 border-slate-700">
                             <button onclick="whCheck('What')" class="bg-blue-600 hover:bg-blue-500 text-white font-black py-4 rounded-xl shadow-[0_4px_0_rgb(30,58,138)] active:shadow-none active:translate-y-1 transition-all text-lg sm:text-xl">What</button>
                             <button onclick="whCheck('How')" class="bg-green-600 hover:bg-green-500 text-white font-black py-4 rounded-xl shadow-[0_4px_0_rgb(20,83,45)] active:shadow-none active:translate-y-1 transition-all text-lg sm:text-xl">How</button>
                             <button onclick="whCheck('Where')" class="bg-red-600 hover:bg-red-500 text-white font-black py-4 rounded-xl shadow-[0_4px_0_rgb(153,27,27)] active:shadow-none active:translate-y-1 transition-all text-lg sm:text-xl">Where</button>
@@ -630,7 +670,6 @@
                             <button onclick="whCheck('Who')" class="bg-purple-600 hover:bg-purple-500 text-white font-black py-4 rounded-xl shadow-[0_4px_0_rgb(88,28,135)] active:shadow-none active:translate-y-1 transition-all text-lg sm:text-xl">Who</button>
                             <button onclick="whCheck('Why')" class="bg-pink-600 hover:bg-pink-500 text-white font-black py-4 rounded-xl shadow-[0_4px_0_rgb(157,23,77)] active:shadow-none active:translate-y-1 transition-all text-lg sm:text-xl">Why</button>
                         </div>
-                        <button onclick="endWhGame(true); switchTab('list');" class="absolute top-14 right-2 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full z-30 shadow w-10 h-10 flex items-center justify-center" title="やめる"><i class="fas fa-times"></i></button>
                     </div>
                 </div>
 
@@ -1159,6 +1198,7 @@
         let shootTargets = []; 
         let shootBullets = []; 
         let shootAnimFrame = null;
+        let shootNextQuestionTimeout = null;
         let shootLastFrameTime = 0;
         let shootCurrentQ = null;
         let shootPlayerHP = 100;
@@ -1174,6 +1214,7 @@
             document.getElementById('shoot-result').classList.add('hidden');
             document.getElementById('shoot-play').classList.remove('hidden');
             document.getElementById('shoot-play').classList.add('flex');
+            document.getElementById('main-panel').scrollTop = 0;
             
             shootLevel = 1;
             shootScore = 0;
@@ -1343,7 +1384,7 @@
                         showShootFeedback("NICE!", "text-teal-400");
                         
                         let solvedTarget = t.element;
-                        setTimeout(() => {
+                        shootNextQuestionTimeout = setTimeout(() => {
                             if(solvedTarget) solvedTarget.remove();
                             if(shootGameActive) {
                                 shootQuestionIndex++;
@@ -1413,7 +1454,7 @@
                 }
                 
                 shootQuestionIndex++;
-                if (shootPlayerHP > 0) setTimeout(loadShootQuestion, 600);
+                if (shootPlayerHP > 0) shootNextQuestionTimeout = setTimeout(loadShootQuestion, 600);
             }
 
             if (shootGameActive && shootPlayerHP > 0) {
@@ -1511,13 +1552,16 @@
         function endShootGame(isForced) {
             shootGameActive = false;
             cancelAnimationFrame(shootAnimFrame);
-            if (!isForced) {
-                document.getElementById('shoot-play').classList.add('hidden');
-                document.getElementById('shoot-play').classList.remove('flex');
-                document.getElementById('shoot-result').classList.remove('hidden');
-                document.getElementById('shoot-final-score').textContent = shootScore;
-                document.getElementById('shoot-final-level').textContent = shootLevel;
+            clearTimeout(shootNextQuestionTimeout);
+            if (isForced) {
+                resetShootGame();
+                return;
             }
+            document.getElementById('shoot-play').classList.add('hidden');
+            document.getElementById('shoot-play').classList.remove('flex');
+            document.getElementById('shoot-result').classList.remove('hidden');
+            document.getElementById('shoot-final-score').textContent = shootScore;
+            document.getElementById('shoot-final-level').textContent = shootLevel;
         }
 
         function resetShootGame() {
@@ -1687,7 +1731,6 @@
             const play = document.getElementById('quiz-play');
             play.classList.toggle('ib-shell', isTyping);
             play.classList.toggle('ib-phrase-play', isTyping);
-            document.getElementById('quiz-choice-return').classList.toggle('hidden', isTyping);
             for (const id of ['typing-stage-panel', 'typing-battle-message', 'typing-controls', 'battle-ui']) {
                 document.getElementById(id).classList.toggle('hidden', !isTyping);
             }
@@ -1696,6 +1739,7 @@
             document.getElementById('quiz-setup').classList.add('hidden');
             play.classList.remove('hidden');
             play.classList.add('flex');
+            document.getElementById('main-panel').scrollTop = 0;
 
             if (isTyping) {
                 playerCurrentHP = PLAYER_MAX_HP;
@@ -2149,6 +2193,7 @@
             document.getElementById('wh-result').classList.add('hidden');
             document.getElementById('wh-play').classList.remove('hidden');
             document.getElementById('wh-play').classList.add('flex');
+            document.getElementById('main-panel').scrollTop = 0;
             
             whScore = 0;
             whLife = 3;
@@ -2321,14 +2366,15 @@
         function endWhGame(isForced = false) {
             whGameActive = false;
             cancelAnimationFrame(whAnimFrame);
-            
-            if (!isForced) {
-                document.getElementById('wh-play').classList.add('hidden');
-                document.getElementById('wh-play').classList.remove('flex');
-                document.getElementById('wh-result').classList.remove('hidden');
-                document.getElementById('wh-final-score').textContent = whScore;
-                document.getElementById('wh-final-level').textContent = whLevel;
+            if (isForced) {
+                resetWhGame();
+                return;
             }
+            document.getElementById('wh-play').classList.add('hidden');
+            document.getElementById('wh-play').classList.remove('flex');
+            document.getElementById('wh-result').classList.remove('hidden');
+            document.getElementById('wh-final-score').textContent = whScore;
+            document.getElementById('wh-final-level').textContent = whLevel;
         }
 
         function resetWhGame() {
