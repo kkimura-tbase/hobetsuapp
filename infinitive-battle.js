@@ -449,6 +449,7 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         if (!fighterArt) return fighterSVG(side);
         return '<div class="ib-sprite"></div>';
     }
+    const fighterBackground = fighterArt ? 'url(' + fighterArt + ')' : '';
 
     function paintKey(key, state, screen = ui) {
         for (const el of screen.litKeys) el.removeAttribute('data-state');
@@ -497,7 +498,7 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
     }
 
     function arenaMarkup(timed) {
-        const arenaArt = fighterArt ? `style="--ib-fighter-art:url(${fighterArt})"` : '';
+        const arenaArt = fighterBackground ? `style="--ib-fighter-art:${fighterBackground}"` : '';
         return `
             <div class="ib-fight" aria-label="対戦ステージ" ${arenaArt}>
                 <div class="ib-fight-hud">
@@ -530,7 +531,7 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
     }
 
     function renderBattle() {
-        root().innerHTML = `<div class="ib-shell">
+        root().innerHTML = `<div class="ib-shell ib-grammar-play">
             ${arenaMarkup(true)}
             <div class="ib-console" data-part="console">
                 <div class="ib-console-top"><span>${courses[run.course]}・${modes[run.mode].label} ／ <span data-part="combo"></span></span>
@@ -909,6 +910,7 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         },
         exportSource: () => `const InfinitiveBattle = (${createInfinitiveBattle.toString()})(${JSON.stringify(fighterArt)});`,
         typing,
+        visuals: {fighterBackground, sprite},
         rules: {questions, createRun, advance, typeCharacter, sentence, answerHTML, hintHTML}
     };
 })(typeof InfinitiveFighterArt === 'string' ? InfinitiveFighterArt : '');

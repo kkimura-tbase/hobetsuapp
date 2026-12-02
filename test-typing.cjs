@@ -4,7 +4,7 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const main = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-const scripts = ['infinitive-fighter-art.js', 'infinitive-battle.js'];
+const scripts = ['infinitive-fighter-art.js', 'infinitive-battle.js', 'passive-battle.js'];
 const ids = new Map();
 for (const [, id, classes] of html.matchAll(/id="([^"]+)"[^>\n]*?class="([^"]*)"/g)) {
     ids.set(id, node(classes));
@@ -40,7 +40,8 @@ let nextId = 0;
 const context = vm.createContext({
     window: {}, document: {
         hidden: false, getElementById: get, createElement: () => node(),
-        querySelector: () => ({value: 'initial'}), addEventListener() {}
+        querySelector: selector => selector === '#grammar-chooser h2' ? get('grammar-heading') : {value: 'initial'},
+        addEventListener() {}
     },
     performance: {now: () => now},
     requestAnimationFrame(callback) { renderJobs.set(++nextId, callback); return nextId; },
@@ -58,8 +59,25 @@ function renderAt(time) {
 }
 run(main);
 for (const script of scripts) run(fs.readFileSync(script, 'utf8'));
+run("switchTab('grammar')");
+assert.equal(get('tab-grammar').attrs['aria-current'], 'page');
+assert(!get('grammar-chooser').classList.contains('hidden'));
+run("selectGrammarTopic('infinitive', true)");
+assert(!get('view-infinitive').classList.contains('hidden'));
+assert(get('view-infinitive').innerHTML.includes('不定詞バトル'));
+assert(get('view-passive').classList.contains('hidden'));
+run("selectGrammarTopic(null, true); selectGrammarTopic('passive', true)");
+assert(!get('view-passive').classList.contains('hidden'));
+assert(get('view-passive').innerHTML.includes('過去分詞で強攻撃'));
+assert(get('view-infinitive').classList.contains('hidden'));
+assert(run("PassiveBattle.rules.battleScene(PassiveBattle.rules.createRun(), true).includes('pb-shared-fighter')"));
+run("switchTab('quiz')");
+assert(get('view-grammar').classList.contains('hidden'));
+assert(get('view-passive').classList.contains('hidden'));
+assert(!html.includes('id="tab-order"'));
 run("startQuiz('typing')");
 assert(play.classList.contains('ib-phrase-play'));
+assert(!get('typing-stage-panel').classList.contains('hidden'));
 assert(get('battle-ui').innerHTML.includes('data:image/webp;base64,'));
 assert(get('typing-keyboard').innerHTML.includes('JIS キーボード'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
@@ -143,6 +161,7 @@ for (const mode of ['en2ja', 'ja2en']) {
     context.startQuiz(mode);
     assert(!play.classList.contains('ib-phrase-play'));
     assert(get('battle-ui').classList.contains('hidden'));
+    assert(get('typing-stage-panel').classList.contains('hidden'));
     assert(get('typing-container').classList.contains('hidden'));
     assert(get('options-container').children.length > 1);
     context.showResults();
