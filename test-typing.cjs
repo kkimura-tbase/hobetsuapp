@@ -104,8 +104,9 @@ press(wrong);
 assert.equal(input.value, '');
 assert.equal(parts.lastKey.textContent, wrong);
 assert.equal(parts.lastKey.dataset.state, 'miss');
-assert.equal(parts.playerHp.textContent, 'HP 90 / 100');
+assert.equal(parts.playerHp.textContent, 'HP 91 / 100');
 assert.equal(parts.callout.dataset.effect, 'enemy');
+assert(parts.callout.textContent.endsWith('−9'));
 press(answer[0]);
 assert.equal(parts.lastKey.dataset.state, 'hit');
 assert.equal(keys.find(key => key.dataset.key === answer[0].toUpperCase()).dataset.state, 'hit');
@@ -122,7 +123,7 @@ run('nextQuestion()');
 assert.equal(run('questionStartTime'), null);
 assert.equal(scene.dataset.outcome, undefined);
 assert.equal(parts.lastKey.textContent, '…');
-assert.equal(parts.playerHp.textContent, 'HP 90 / 100');
+assert.equal(parts.playerHp.textContent, 'HP 91 / 100');
 const nextAnswer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
 // Finishing the old question and preparing the next one never enter the average.
 now = 16600;
@@ -147,12 +148,13 @@ assert.equal(get('average-time').textContent, '1.5');
 
 run("resetQuiz(); startQuiz('typing')");
 const expected = run('typingCharElements[0].dataset.targetChar');
-for (let misses = 1; misses <= 10; misses++) {
+for (let misses = 1; misses <= 12; misses++) {
     press(expected.toLowerCase() === 'z' ? 'x' : 'z');
-    assert.equal(parts.playerHp.textContent, 'HP ' + (100 - 10 * misses) + ' / 100');
-    assert.equal(input.disabled, misses === 10);
+    const remainingHP = Math.max(0, 100 - 9 * misses);
+    assert.equal(parts.playerHp.textContent, 'HP ' + remainingHP + ' / 100');
+    assert.equal(input.disabled, misses === 12);
     if (misses === 3) assert.equal(run('typingCharElements[0].textContent'), expected);
-    if (misses === 7) assert.equal(parts.playerBar.dataset.low, 'true');
+    assert.equal(parts.playerBar.dataset.low, String(remainingHP <= 30));
 }
 assert.equal(scene.dataset.outcome, 'lost');
 assert(input.disabled);
