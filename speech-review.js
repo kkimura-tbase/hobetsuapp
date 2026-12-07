@@ -158,7 +158,7 @@ const SpeechReview = (function createSpeechReview(art) {
     function listeningMarkup(english) {
         const slots = words(english).map(word => '<span class="sr-word" data-sr-word>' +
             '<span class="sr-letter"></span>'.repeat(word.length) + '</span>').join('');
-        return `<div class="sr-heard" data-sr-heard>
+        return `<div class="sr-heard">
             <div class="sr-heard-header"><h3>聞き取った英語</h3><span class="sr-mic-state" data-sr-mic-state>待機中</span></div>
             <div class="sr-word-line" aria-hidden="true">${slots}</div>
             <p class="sr-words" lang="en" data-sr-words></p>
@@ -232,19 +232,18 @@ const SpeechReview = (function createSpeechReview(art) {
         node.dataset.state = state;
     }
 
-    function transcript(text, state = '', preview = []) {
+    function showRecognitionResult(text) {
         const host = root();
         host.querySelector('[data-sr-words]').textContent = text;
-        host.querySelector('[data-sr-heard]').dataset.phase = state;
         host.querySelectorAll('[data-sr-word]').forEach((slot, index) => {
-            const word = confirmedWords[index] || preview[index] || '';
+            const word = confirmedWords[index];
+            if (!word || slot.dataset.filled === 'true') return;
             const display = word === 'i' ? 'I' : word === 'ok' ? 'OK' :
-                (word && index === 0 ? word[0].toUpperCase() + word.slice(1) : word);
+                (index === 0 ? word[0].toUpperCase() + word.slice(1) : word);
             slot.querySelectorAll('.sr-letter').forEach((letter, offset) => {
                 letter.textContent = display[offset] || '';
             });
-            slot.dataset.filled = String(Boolean(word));
-            slot.dataset.preview = String(Boolean(word && !confirmedWords[index]));
+            slot.dataset.filled = 'true';
         });
     }
 
@@ -334,7 +333,6 @@ const SpeechReview = (function createSpeechReview(art) {
         }
         if (matched || demo || !recognitionType()) return;
         listening = true;
-        transcript('');
         status('マイクを準備しています…');
         startRecognition();
     }
@@ -372,9 +370,11 @@ const SpeechReview = (function createSpeechReview(art) {
             const expected = deck[position].phrase.english;
             for (let i = processedFinals; i < event.results.length; i++) {
                 const result = event.results[i];
-                if (result.isFinal) processedFinals = i + 1;
+                if (!result.isFinal) continue;
+                processedFinals = i + 1;
                 if (matched) continue;
                 const alternatives = Array.from(result, item => item.transcript.trim()).filter(Boolean);
+                if (!alternatives.length) continue;
                 // Alternatives describe the same utterance. Only one can earn credit.
                 let bestText = alternatives[0] || '';
                 let bestSlots = [];
@@ -390,11 +390,8 @@ const SpeechReview = (function createSpeechReview(art) {
                         bestScore = score;
                     }
                 }
-                if (result.isFinal) {
-                    confirmedWords = confirmedWords.map((word, j) => word || bestSlots[j] || '');
-                }
-                transcript(bestText, result.isFinal ? 'final' : 'interim', bestSlots);
-                if (!result.isFinal) continue;
+                confirmedWords = confirmedWords.map((word, j) => word || bestSlots[j] || '');
+                showRecognitionResult(bestText);
 
                 const remaining = confirmedWords.filter(word => !word).length;
                 if (remaining === 0) {
@@ -526,9 +523,7 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-word {display:inline-flex; gap:2px; font:800 clamp(14px,3.3vw,21px)/1.3 ui-monospace,monospace}
         .sr-letter {display:block; width:1ch; min-height:1.4em; border-bottom:2px solid #81a79c; text-align:center}
         .sr-word[data-filled="true"] .sr-letter {color:#0d6752; border-color:#168469}
-        .sr-word[data-preview="true"] .sr-letter {border-bottom-style:dashed}
-        .sr-words {font-size:clamp(17px,4vw,23px); line-height:1.4; font-weight:750; overflow-wrap:anywhere}
-        .sr-words:empty {display:none}
+        .sr-words {min-height:1.4em; font-size:clamp(17px,4vw,23px); line-height:1.4; font-weight:750; overflow-wrap:anywhere}
         .sr-hint {margin-top:10px; padding-top:8px; border-top:1px solid #c9ddd7}
         .sr-hint summary {cursor:pointer; font-size:13px; font-weight:800; color:#174f47}
         .sr-hint summary::before {content:'＋'; margin-right:5px}

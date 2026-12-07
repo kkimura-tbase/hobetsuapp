@@ -17,7 +17,7 @@ assert(!rules.matches(phrases[0].english, 'Hi'));
 assert.deepEqual(rules.alignedWords(phrases[8].english, 'Would you a drink'),
     ['would', 'you', '', 'a', 'drink']);
 
-const nodes = {status: {dataset: {}}, heard: {dataset: {}}, words: {}, badge: {dataset: {}},
+const nodes = {status: {dataset: {}}, words: {}, badge: {dataset: {}},
     mic: {dataset: {}}, model: {}, heading: {focus() {}}};
 const observers = {};
 const events = {};
@@ -39,7 +39,7 @@ const view = {hidden: true, style: {setProperty() {}},
     addEventListener(name, callback) { events[name] = callback; },
     querySelector(selector) {
         return {
-            h2: nodes.heading, '[data-sr-status]': nodes.status, '[data-sr-heard]': nodes.heard,
+            h2: nodes.heading, '[data-sr-status]': nodes.status,
             '[data-sr-words]': nodes.words, '[data-sr-mic-state]': nodes.badge,
             '[data-sr="mic"]': nodes.mic, '[data-sr="model"]': nodes.model
         }[selector];
@@ -107,11 +107,12 @@ assert.equal(receiver.lang, 'en-US');
 assert.equal(receiver.continuous, true);
 assert.equal(nodes.badge.textContent, '聞き取り中');
 say(['May I help you'], false);
-assert.deepEqual(nodes.slots.map(slot => slot.textContent), ['', 'may', 'I', 'help', 'you']);
-assert.equal(nodes.heard.dataset.phase, 'interim');
 say(['Hi. May I help you?'], false);
+assert(nodes.slots.every(slot => !slot.textContent));
+assert.equal(nodes.words.textContent, '');
 assert.equal(timers.size, 0);
 say(['Hi. May I have you?']);
+assert.deepEqual(nodes.slots.map(slot => slot.textContent), ['Hi', 'may', 'I', '', 'you']);
 assert.equal(timers.size, 0);
 assert.equal(nodes.status.dataset.state, 'retry');
 assert(!receiver.aborted);
@@ -202,16 +203,21 @@ const filled = () => nodes.slots.map(slot => slot.textContent);
 say(['Would you like', 'a drink']);
 assert.deepEqual(filled(), ['Would', 'you', 'like', '', '']); // Competing alternatives cannot combine.
 say(['a drink'], false);
-assert.deepEqual(nodes.slots.map(slot => slot.dataset.preview), ['false', 'false', 'false', 'true', 'true']);
+say(['I think'], false);
+assert.deepEqual(filled(), ['Would', 'you', 'like', '', '']);
+assert.equal(nodes.words.textContent, 'Would you like');
 assert.equal(timers.size, 0);
 say(['pink']);
 assert.deepEqual(filled(), ['Would', 'you', 'like', '', '']);
+say(['']);
+assert.equal(nodes.words.textContent, 'pink');
 receiver.onend();
 advance();
 say(['drink']);
 tap('mic', nodes.mic);
 tap('mic', nodes.mic);
 assert.deepEqual(filled(), ['Would', 'you', 'like', '', 'drink']);
+assert.equal(nodes.words.textContent, 'drink');
 say(['a']);
 assert.equal(nodes.status.dataset.state, 'correct');
 tap('skip'); // Advance immediately after a clear; cancel the scheduled advance.
@@ -258,4 +264,4 @@ assert.equal(timers.size, 0);
 assert(page.includes('onclick="SpeechReview.open(phraseData, {startListening: true})"'));
 assert(page.includes('<script src="speech-review-art.js"></script>'));
 assert(page.includes('id="app-shell"'));
-console.log('PASS: continuous mic, cumulative confirmed words, interim revisions, repeated words, skipping and results, spoken model and export.');
+console.log('PASS: continuous mic, stable display during interim revisions, cumulative confirmed words, repeated words, skipping and results, spoken model and export.');
