@@ -64,21 +64,39 @@ const SpeechReview = (function createSpeechReview(art) {
         return normalize(text).split(' ').filter(Boolean);
     }
 
-    function alignedWords(expected, spoken) {
+    function alignedWords(expected, spoken, confirmed = []) {
         const target = words(expected);
         const heard = words(spoken).slice(-80);
-        const lengths = Array.from({length: target.length + 1}, () => Array(heard.length + 1).fill(0));
+        const aligned = target.map(() => '');
+        if (!heard.length) return aligned;
+        if (target.join(' ') === 'hi may i help you') {
+            for (let i = 0; i < heard.length; i++) if (heard[i] === 'hello') heard[i] = 'hi';
+        }
+        // An intact fragment anchors repeated words: "you do" identifies the second "do".
+        let start = -1;
+        let bestNew = -1;
+        for (let i = 0; i <= target.length - heard.length; i++) {
+            if (!heard.every((word, j) => word === target[i + j])) continue;
+            const added = heard.filter((_, j) => !confirmed[i + j]).length;
+            if (added > bestNew) { start = i; bestNew = added; }
+        }
+        if (start >= 0) {
+            aligned.splice(start, heard.length, ...heard);
+            return aligned;
+        }
+        // With noisy speech, prefer the longest ordered match, then remaining slots.
+        const weight = i => target.length + 1 + (confirmed[i] ? 0 : 1);
+        const scores = Array.from({length: target.length + 1}, () => Array(heard.length + 1).fill(0));
         for (let i = target.length - 1; i >= 0; i--) {
             for (let j = heard.length - 1; j >= 0; j--) {
-                lengths[i][j] = target[i] === heard[j] ? 1 + lengths[i + 1][j + 1] :
-                    Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+                const take = target[i] === heard[j] ? weight(i) + scores[i + 1][j + 1] : 0;
+                scores[i][j] = Math.max(take, scores[i + 1][j], scores[i][j + 1]);
             }
         }
-        const aligned = target.map(() => '');
         for (let i = 0, j = 0; i < target.length && j < heard.length;) {
-            if (target[i] === heard[j]) {
+            if (target[i] === heard[j] && scores[i][j] === weight(i) + scores[i + 1][j + 1]) {
                 aligned[i++] = heard[j++];
-            } else if (lengths[i + 1][j] > lengths[i][j + 1]) {
+            } else if (scores[i + 1][j] > scores[i][j + 1]) {
                 i++;
             } else {
                 j++;
@@ -103,10 +121,13 @@ const SpeechReview = (function createSpeechReview(art) {
 
     let deck = [];
     let position = 0;
+    let skipped = 0;
+    let confirmedWords = [];
     let active = false;
     let matched = false;
     let listening = false;
     let micReady = false;
+    let hasInterim = false;
     let mic = null;
     let demo = null;
     let nextTimer = null;
@@ -148,16 +169,19 @@ const SpeechReview = (function createSpeechReview(art) {
         const host = root();
         const closeButton = '<button type="button" class="app-return-button" data-sr="close"><span aria-hidden="true">←</span> フレーズ集へ</button>';
         if (position >= deck.length) {
-            const message = deck.length ? '全' + deck.length + 'フレーズを言えました！' : '復習できるフレーズがありません';
+            const message = !deck.length ? '復習できるフレーズがありません' :
+                skipped ? '練習が終わりました' : '全' + deck.length + 'フレーズを言えました！';
             host.innerHTML = `<div class="sr-card sr-summary">
                 <div class="app-return-row">${closeButton}</div>
                 <h2 tabindex="-1">${message}</h2>
+                ${skipped ? `<p>クリア ${deck.length - skipped} ／ ${deck.length} フレーズ（スキップ ${skipped}）</p>` : ''}
                 ${deck.length ? '<button type="button" class="sr-primary" data-sr="again">最初からもう一度</button>' : ''}
             </div>`;
             host.querySelector('h2')?.focus();
             return;
         }
         const {phrase, scene, tile} = deck[position];
+        confirmedWords = words(phrase.english).map(() => '');
         const supported = Boolean(recognitionType());
         host.innerHTML = `<div class="sr-top app-return-row app-return-sticky">
             <div class="sr-count app-return-context"><span>${position + 1} / ${deck.length} 場面</span>
@@ -180,7 +204,10 @@ const SpeechReview = (function createSpeechReview(art) {
                         ${customer(scene?.after)}
                     </div>
                     ${listeningMarkup(phrase.english)}
-                    <button type="button" class="sr-primary" data-sr="mic" ${supported ? '' : 'disabled'}>マイクをオンにする</button>
+                    <div class="sr-actions">
+                        <button type="button" class="sr-primary" data-sr="mic" ${supported ? '' : 'disabled'}>マイクをオンにする</button>
+                        <button type="button" class="sr-secondary" data-sr="skip">${position + 1 === deck.length ? '結果へ進む' : '次のフレーズへ'} →</button>
+                    </div>
                     <p class="sr-status" data-sr-status role="status" aria-atomic="true">${supported
                         ? '最初にマイクをオンにすると、練習が終わるまで英語で答え続けられます。'
                         : 'このブラウザは音声認識に対応していません。対応ブラウザ（例：Chrome）で開くか、下の英文で練習できます。'}</p>
@@ -194,7 +221,7 @@ const SpeechReview = (function createSpeechReview(art) {
                 </div>
             </article>`;
         paintControls();
-        if (listening) status('次の一言を英語で話してください。言い直しもできます。', 'listening');
+        if (listening) status('聞き取れた単語は残ります。空いているところだけ言い直せます。', 'listening');
         host.querySelector('h2')?.focus();
     }
 
@@ -205,20 +232,19 @@ const SpeechReview = (function createSpeechReview(art) {
         node.dataset.state = state;
     }
 
-    function transcript(text, state = '', accepted = false) {
+    function transcript(text, state = '', preview = []) {
         const host = root();
         host.querySelector('[data-sr-words]').textContent = text;
         host.querySelector('[data-sr-heard]').dataset.phase = state;
-        const expected = deck[position].phrase.english;
-        const aligned = accepted ? words(expected) : alignedWords(expected, text);
         host.querySelectorAll('[data-sr-word]').forEach((slot, index) => {
-            const word = aligned[index];
+            const word = confirmedWords[index] || preview[index] || '';
             const display = word === 'i' ? 'I' : word === 'ok' ? 'OK' :
                 (word && index === 0 ? word[0].toUpperCase() + word.slice(1) : word);
             slot.querySelectorAll('.sr-letter').forEach((letter, offset) => {
                 letter.textContent = display[offset] || '';
             });
             slot.dataset.filled = String(Boolean(word));
+            slot.dataset.preview = String(Boolean(word && !confirmedWords[index]));
         });
     }
 
@@ -244,6 +270,7 @@ const SpeechReview = (function createSpeechReview(art) {
 
     function closeRecognition() {
         micReady = false;
+        hasInterim = false;
         if (restartTimer !== null) clearTimeout(restartTimer);
         restartTimer = null;
         const current = mic;
@@ -257,6 +284,10 @@ const SpeechReview = (function createSpeechReview(art) {
         stopMic();
         if (nextTimer !== null) clearTimeout(nextTimer);
         nextTimer = null;
+        stopModel();
+    }
+
+    function stopModel() {
         if (demo) {
             demo = null;
             globalThis.speechSynthesis.cancel();
@@ -264,18 +295,29 @@ const SpeechReview = (function createSpeechReview(art) {
     }
 
     function next() {
+        if (!active || position >= deck.length) return;
+        if (nextTimer !== null) clearTimeout(nextTimer);
         nextTimer = null;
-        if (!active || !matched) return;
+        if (!matched) skipped++;
+        const reconnect = !matched || hasInterim;
+        if (reconnect) {
+            closeRecognition();
+            stopModel();
+        }
         position++;
         matched = false;
         if (position >= deck.length) stopMic();
         render();
-        if (listening && !mic && restartTimer === null) startRecognition();
+        if (listening && !mic && restartTimer === null) {
+            if (reconnect) retryRecognition();
+            else startRecognition();
+        }
     }
 
     function retryRecognition() {
         mic = null;
         micReady = false;
+        hasInterim = false;
         paintControls();
         restartTimer = setTimeout(() => {
             restartTimer = null;
@@ -316,47 +358,46 @@ const SpeechReview = (function createSpeechReview(art) {
         receiver.interimResults = true;
         receiver.maxAlternatives = 5;
         let processedFinals = 0;
-        let prefix = '';
-        let prefixTime = 0;
-        let speechPosition = position;
         mic = receiver;
         paintControls();
         receiver.onstart = () => {
             if (mic !== receiver) return;
             micReady = true;
-            if (!matched) status('英語で話してください。うまくいかなければ、そのまま言い直せます。', 'listening');
+            if (!matched) status('聞き取れた単語は残ります。空いているところだけ言い直せます。', 'listening');
             paintControls();
         };
         receiver.onresult = event => {
             if (mic !== receiver) return;
-            if (speechPosition !== position) {
-                speechPosition = position;
-                prefix = '';
-            }
+            hasInterim = event.results.length > 0 && !event.results[event.results.length - 1].isFinal;
             const expected = deck[position].phrase.english;
-            const target = normalize(expected);
-            const targetWords = target.split(' ');
-            const isPrefix = text => Boolean(text) && target.startsWith(normalize(text) + ' ');
             for (let i = processedFinals; i < event.results.length; i++) {
                 const result = event.results[i];
                 if (result.isFinal) processedFinals = i + 1;
                 if (matched) continue;
                 const alternatives = Array.from(result, item => item.transcript.trim()).filter(Boolean);
-                const raw = alternatives[0] || '';
-                if (Date.now() - prefixTime > 2600) prefix = '';
-                const candidates = prefix
-                    ? alternatives.flatMap(text => [text, (prefix + ' ' + text).trim()])
-                    : alternatives;
-                const accepted = result.isFinal && candidates.find(text => {
-                    const ending = words(text).slice(-targetWords.length).join(' ');
-                    return matches(expected, ending);
-                });
-                const preview = prefix && !isPrefix(raw) && words(raw)[0] !== targetWords[0]
-                    ? (prefix + ' ' + raw).trim() : raw;
-                transcript(accepted || preview, result.isFinal ? 'final' : 'interim', Boolean(accepted));
+                // Alternatives describe the same utterance. Only one can earn credit.
+                let bestText = alternatives[0] || '';
+                let bestSlots = [];
+                let bestScore = -1;
+                for (const text of alternatives) {
+                    const slots = alignedWords(expected, text, confirmedWords);
+                    const total = slots.filter(Boolean).length;
+                    const added = slots.filter((word, j) => word && !confirmedWords[j]).length;
+                    const score = added * (slots.length + 1) + total;
+                    if (score > bestScore) {
+                        bestText = text;
+                        bestSlots = slots;
+                        bestScore = score;
+                    }
+                }
+                if (result.isFinal) {
+                    confirmedWords = confirmedWords.map((word, j) => word || bestSlots[j] || '');
+                }
+                transcript(bestText, result.isFinal ? 'final' : 'interim', bestSlots);
                 if (!result.isFinal) continue;
 
-                if (accepted) {
+                const remaining = confirmedWords.filter(word => !word).length;
+                if (remaining === 0) {
                     matched = true;
                     if (position + 1 === deck.length) stopMic();
                     status('言えました！ 次の場面へ進みます。', 'correct');
@@ -365,11 +406,7 @@ const SpeechReview = (function createSpeechReview(art) {
                     if (!listening) return;
                     continue;
                 }
-                const partial = candidates.find(isPrefix);
-                prefix = partial || '';
-                prefixTime = Date.now();
-                status(partial ? 'まだ続きがあります。そのまま続けるか、最初から言い直せます。'
-                    : '足りない語や違う語がありました。そのまま、もう一度話してみてください。', 'retry');
+                status(`あと${remaining}語です。空いているところを言ってみましょう。`, 'retry');
             }
         };
         receiver.onerror = event => {
@@ -420,6 +457,7 @@ const SpeechReview = (function createSpeechReview(art) {
         cancelPending();
         deck = createDeck(phrases);
         position = 0;
+        skipped = 0;
         matched = false;
         active = true;
         const host = root();
@@ -470,7 +508,8 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-primary[data-listening="true"] {background:#8a3e32}
         .sr-secondary {background:#fff; color:#174f47; border-color:#bcd5ce}
         .sr-primary:focus-visible,.sr-secondary:focus-visible,.sr-hint summary:focus-visible {outline:2px solid #267cba; outline-offset:3px}
-        .sr-content > .sr-primary {width:100%}
+        .sr-actions {display:flex; flex-wrap:wrap; gap:8px}
+        .sr-actions > button {flex:1 1 145px; min-height:44px}
         .sr-status {margin:6px 0; min-height:1.5em; color:#42605c; font-size:13px}
         .sr-status[data-state="correct"] {color:#0b6b54; font-weight:800}
         .sr-status[data-state="retry"] {color:#8c4933}
@@ -487,7 +526,7 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-word {display:inline-flex; gap:2px; font:800 clamp(14px,3.3vw,21px)/1.3 ui-monospace,monospace}
         .sr-letter {display:block; width:1ch; min-height:1.4em; border-bottom:2px solid #81a79c; text-align:center}
         .sr-word[data-filled="true"] .sr-letter {color:#0d6752; border-color:#168469}
-        .sr-heard[data-phase="interim"] .sr-word[data-filled="true"] .sr-letter {border-bottom-style:dashed}
+        .sr-word[data-preview="true"] .sr-letter {border-bottom-style:dashed}
         .sr-words {font-size:clamp(17px,4vw,23px); line-height:1.4; font-weight:750; overflow-wrap:anywhere}
         .sr-words:empty {display:none}
         .sr-hint {margin-top:10px; padding-top:8px; border-top:1px solid #c9ddd7}
@@ -519,10 +558,12 @@ const SpeechReview = (function createSpeechReview(art) {
             if (!active || !button || button.disabled) return;
             const action = button.dataset.sr;
             if (action === 'close') close({restoreFocus: true});
+            else if (action === 'skip') next();
             else if (action === 'mic') recognize();
             else if (action === 'model') playModel();
             else if (action === 'again') {
                 position = 0;
+                skipped = 0;
                 matched = false;
                 render();
                 recognize();
