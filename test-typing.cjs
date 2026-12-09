@@ -78,7 +78,14 @@ assert(!html.includes('id="tab-order"'));
 const typingStart = html.match(/<button[^>]*id="quiz-start-typing"[^>]*onclick="([^"]+)"[^>]*>([\s\S]*?)<\/button>/);
 assert(typingStart?.[2].includes('ゲーム開始'));
 assert(!get('quiz-setup').classList.contains('hidden'));
+run('renderPhraseList()');
+const phraseCards = get('phrase-list-container').children;
+assert(phraseCards.every(card => !card.innerHTML.includes('会話例は登録されていません。')));
+const lastPhraseCard = phraseCards.at(-1).innerHTML;
+assert(lastPhraseCard.includes('Would you like me to style your hair?'));
+assert(lastPhraseCard.includes('A little wax would be great.'));
 run(typingStart[1]);
+assert(run('quizQuestions.some(phrase => phrase.id === 11)'));
 assert(play.classList.contains('ib-phrase-play'));
 assert(!play.classList.contains('hidden'));
 assert(!get('typing-stage-panel').classList.contains('hidden'));
@@ -196,6 +203,7 @@ for (const [tab, game] of [['shoot', 'Shoot'], ['wh', 'Wh']]) {
     assert(!gamePlay.classList.contains('hidden'));
     assert(setup.classList.contains('hidden'));
     if (tab === 'shoot') {
+        assert(run("shootQuestions.some(question => question.ja === '仕上げにセットしましょうか？')"));
         run('shootTargets.find(target => target.isAns).y = -90');
         renderAt(now + 16);
         assert(timeoutJobs.has(run('shootNextQuestionTimeout')));

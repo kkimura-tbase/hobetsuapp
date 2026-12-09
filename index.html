@@ -186,10 +186,6 @@
             #feature-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
             #feature-nav > button { flex-direction: row; gap: 6px; }
             .grammar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            #phrase-list-container {
-                display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;
-            }
-            #phrase-list-container > * { margin-block: 0; }
         }
         @media (min-width: 980px) {
             #app-shell :is(#view-infinitive .ib-grammar-play, #view-passive .pb-battle-layout) {
@@ -895,35 +891,123 @@
         "english": "Have you colored or permed your hair recently?",
         "meaning": "最近、カラーやパーマはしましたか？",
         "reading": "ハヴ ユー カラード オア パームド ユア ヘア リーセントリー？",
-        "dialogues": []
+        "dialogues": [
+            {
+                "speaker": "お客様",
+                "en": "I’d like to go a little lighter today.",
+                "ja": "今日はもう少し明るくしたいです。"
+            },
+            {
+                "speaker": "美容師",
+                "en": "Have you colored or permed your hair recently?",
+                "ja": "最近、カラーやパーマはしましたか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "I colored my hair last month.",
+                "ja": "先月、髪を染めました。"
+            }
+        ]
     },
     {
         "id": 7,
         "english": "Are you comfortable?",
         "meaning": "苦しくないですか？",
         "reading": "アー ユー カンフォータブル？",
-        "dialogues": []
+        "dialogues": [
+            {
+                "speaker": "美容師",
+                "en": "Are you comfortable?",
+                "ja": "苦しくないですか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "Yes, I’m fine. Thank you.",
+                "ja": "はい、大丈夫です。"
+            }
+        ]
     },
     {
         "id": 8,
         "english": "Is the water temperature OK?",
         "meaning": "お湯の温度はいかがですか？",
         "reading": "イズ ザ ウォーター テンパラチャー オーケー？",
-        "dialogues": []
+        "dialogues": [
+            {
+                "speaker": "美容師",
+                "en": "Is the water temperature OK?",
+                "ja": "お湯の温度はいかがですか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "Yes, it’s just right.",
+                "ja": "はい、ちょうどいいです。"
+            }
+        ]
     },
     {
         "id": 9,
         "english": "Would you like a drink?",
         "meaning": "何かお飲みになりますか？",
         "reading": "ウッド ユー ライク ア ドリンク？",
-        "dialogues": []
+        "dialogues": [
+            {
+                "speaker": "美容師",
+                "en": "Would you like a drink?",
+                "ja": "何かお飲みになりますか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "Water, please.",
+                "ja": "お水をお願いします。"
+            }
+        ]
     },
     {
         "id": 10,
         "english": "Would you like it shorter?",
         "meaning": "もう少し短くしましょうか？",
         "reading": "ウッド ユー ライク イット ショーター？",
-        "dialogues": []
+        "dialogues": [
+            {
+                "speaker": "お客様",
+                "en": "I like this length.",
+                "ja": "この長さもいいですね。"
+            },
+            {
+                "speaker": "美容師",
+                "en": "Would you like it shorter?",
+                "ja": "もう少し短くしましょうか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "Yes, just a little shorter.",
+                "ja": "はい、あと少しだけ。"
+            }
+        ]
+    },
+    {
+        "id": 11,
+        "english": "Would you like me to style your hair?",
+        "meaning": "仕上げにセットしましょうか？",
+        "reading": "ウッド ユー ライク ミー トゥ スタイル ユア ヘア？",
+        "dialogues": [
+            {
+                "speaker": "お客様",
+                "en": "The length looks good.",
+                "ja": "長さはちょうどいいです。"
+            },
+            {
+                "speaker": "美容師",
+                "en": "Would you like me to style your hair?",
+                "ja": "仕上げにセットしましょうか？"
+            },
+            {
+                "speaker": "お客様",
+                "en": "Yes, please. A little wax would be great.",
+                "ja": "はい、お願いします。ワックスを少しつけてください。"
+            }
+        ]
     }
 ];
         // --- DATA_END ---

@@ -5,9 +5,9 @@ const {rules} = require('./speech-review.js');
 
 const page = fs.readFileSync('index.html', 'utf8');
 const phrases = JSON.parse(page.match(/let phraseData = (\[[\s\S]*?\]);/)[1]);
-assert.equal(phrases.length, 10);
+assert.equal(phrases.length, 11);
 const deck = rules.createDeck(phrases);
-assert.deepEqual(deck.map(entry => entry.tile), [...Array(10).keys()]);
+assert.deepEqual(deck.map(entry => entry.tile), [...phrases.keys()]);
 assert.equal(rules.createDeck([{id: 8, english: 'A new phrase'}])[0].tile, -1);
 assert(rules.matches(phrases[7].english, 'Is the water temperature O.K.?'));
 assert(rules.matches(phrases[5].english, 'Have you coloured or permed your hair recently?'));
@@ -73,6 +73,7 @@ const source = fs.readFileSync('speech-review.js', 'utf8');
 vm.runInContext(art + source + ';globalThis.review = SpeechReview;', ctx);
 new vm.Script(ctx.review.exportSource());
 assert(ctx.review.exportSource().includes('data:image/webp;base64,'));
+assert(ctx.review.exportSource().includes('data:image/jpeg;base64,'));
 const tap = (action, node = {}) =>
     events.click({target: {closest: () => ({dataset: {sr: action}, disabled: node.disabled})}});
 const say = (results, final = true) => {
@@ -90,7 +91,7 @@ const advance = () => {
 };
 
 ctx.review.open(phrases);
-assert(view.innerHTML.includes('1 / 10 場面'));
+assert(view.innerHTML.includes('1 / 11 場面'));
 assert(view.innerHTML.includes('background-position:0% 0%'));
 assert(home.hidden && !view.hidden);
 assert.equal(started, 0);
@@ -157,7 +158,13 @@ ctx.review.open(phrases, {startListening: true});
 const connectedReceiver = receiver;
 const connectedAttempts = started;
 for (const [index, phrase] of phrases.entries()) {
-    assert(view.innerHTML.includes((index + 1) + ' / 10 場面'));
+    assert(view.innerHTML.includes((index + 1) + ' / 11 場面'));
+    if (phrase.id === 11) {
+        assert(view.innerHTML.includes('<img class="sr-image" src="data:image/jpeg;base64,'));
+        assert(view.innerHTML.includes('セットを提案する'));
+        assert(view.innerHTML.includes('A little wax would be great.'));
+        assert.deepEqual(nodes.slots.map(slot => slot.letters.length), [5, 3, 4, 2, 2, 5, 4, 4]);
+    }
     assert.equal(nodes.mic.textContent, 'マイクをオフにする');
     say(['Misheard words', phrase.english]);
     assert.equal(nodes.words.textContent, phrase.english);
@@ -166,14 +173,14 @@ for (const [index, phrase] of phrases.entries()) {
     advance();
 }
 assert.equal(started, connectedAttempts);
-assert(view.innerHTML.includes('全10フレーズを言えました'));
+assert(view.innerHTML.includes('全11フレーズを言えました'));
 tap('again');
 assert.equal(nodes.badge.textContent, '聞き取り中');
 say([phrases[0].english]);
 receiver.onend();
 advance(); // Restart timer fires while the correct answer is displayed.
 advance(); // The next scene opens and reconnects without another click.
-assert(view.innerHTML.includes('2 / 10 場面'));
+assert(view.innerHTML.includes('2 / 11 場面'));
 assert.equal(nodes.badge.textContent, '聞き取り中');
 const beforeModel = receiver;
 tap('model', nodes.model);

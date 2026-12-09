@@ -1,8 +1,8 @@
 /* The browser handles microphone recognition and optional model audio. */
-const SpeechReview = (function createSpeechReview(art) {
+const SpeechReview = (function createSpeechReview(art, stylingArt) {
     'use strict';
 
-    // Tile order matches the salon illustration sheet.
+    // The first ten scenes are in the same order as the salon illustration sheet.
     const scenes = [
         {target: 'Hi. May I help you?', title: 'お客様を迎える', setting: 'お客様が来店しました。受付で迎えましょう。',
             image: 'サロンの受付で、来店したお客様を美容師が迎えている',
@@ -39,7 +39,12 @@ const SpeechReview = (function createSpeechReview(art) {
         {target: 'Would you like it shorter?', title: '長さをもう一度確認する', setting: '仕上がりを鏡で見てもらっています。もう少し短くしたいか聞きましょう。',
             image: '鏡の前で男性美容師と男性のお客様が短髪の長さを確かめている',
             before: ['この長さもいいですね。', 'I like this length.'],
-            after: ['はい、あと少しだけ。', 'Yes, just a little shorter.']}
+            after: ['はい、あと少しだけ。', 'Yes, just a little shorter.']},
+        {target: 'Would you like me to style your hair?', title: 'セットを提案する',
+            setting: 'カットが終わり、お客様は長さを確認しました。仕上げに髪をセットするか聞きましょう。',
+            image: '男性美容師がカット後のお客様にワックスを見せてセットを提案している', art: stylingArt,
+            before: ['長さはちょうどいいです。', 'The length looks good.'],
+            after: ['はい、お願いします。ワックスを少しつけてください。', 'Yes, please. A little wax would be great.']}
     ];
 
     function normalize(value) {
@@ -142,10 +147,14 @@ const SpeechReview = (function createSpeechReview(art) {
     };
 
     function imageMarkup(scene, tile) {
-        if (!art || !scene) return '';
+        if (!scene) return '';
+        if (scene.art !== undefined) {
+            return scene.art ? `<img class="sr-image" src="${esc(scene.art)}" alt="${esc(scene.image)}">` : '';
+        }
+        if (!art) return '';
         const x = tile % 2 * 100;
         const y = Math.floor(tile / 2) * 25;
-        return '<div class="sr-image" role="img" aria-label="' + esc(scene.image) +
+        return '<div class="sr-image sr-image-tile" role="img" aria-label="' + esc(scene.image) +
             '" style="background-position:' + x + '% ' + y + '%"></div>';
     }
 
@@ -486,7 +495,8 @@ const SpeechReview = (function createSpeechReview(art) {
         .sr-count {display:grid; justify-items:start; gap:4px; font-size:13px; font-weight:800}
         .sr-count progress {width:min(26vw,150px); height:6px; accent-color:#15776a}
         .sr-card {border:1px solid #c9ddd7; border-radius:18px; overflow:hidden; background:#fbfcf8}
-        .sr-image {width:100%; aspect-ratio:2; background-image:var(--sr-art); background-size:200% 500%; background-repeat:no-repeat; background-color:#e2eee7}
+        .sr-image {display:block; width:100%; aspect-ratio:2; object-fit:cover; background-color:#e2eee7}
+        .sr-image-tile {background-image:var(--sr-art); background-size:200% 500%; background-repeat:no-repeat}
         .sr-scene {background:#edf3eb}
         .sr-content, .sr-summary, .sr-scene-copy {padding:clamp(14px,3vw,25px)}
         .sr-card h2 {margin:0 0 6px; font-size:clamp(21px,4vw,29px); line-height:1.35; font-weight:900}
@@ -572,7 +582,8 @@ const SpeechReview = (function createSpeechReview(art) {
         });
     }
 
-    return {open, close, exportSource: () => `const SpeechReview = (${createSpeechReview.toString()})(${JSON.stringify(art)});`,
+    return {open, close, exportSource: () => `const SpeechReview = (${createSpeechReview.toString()})(${JSON.stringify(art)}, ${JSON.stringify(stylingArt)});`,
         rules: {normalize, matches, createDeck, alignedWords}};
-})(typeof SpeechReviewArt === 'string' ? SpeechReviewArt : '');
+})(typeof SpeechReviewArt === 'string' ? SpeechReviewArt : '',
+    typeof SpeechReviewStylingArt === 'string' ? SpeechReviewStylingArt : '');
 if (typeof module !== 'undefined' && module.exports) module.exports = SpeechReview;
