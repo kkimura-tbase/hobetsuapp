@@ -171,6 +171,91 @@ defeat.callback();
 assert.equal(get('result-title').textContent, 'GAME OVER...');
 assert(get('typing-result-metrics').innerHTML.includes('<dt>正解率</dt><dd>0.0%'));
 
+// Ten 10-letter questions put each unlock exactly on a round boundary.
+run(`resetQuiz();
+    const originalPhrases = phraseData;
+    phraseData = Array.from({length: 10}, () => ({english: 'Is this good?', meaning: 'これでいいですか？'}));
+    startQuiz('typing');
+    phraseData = originalPhrases;`);
+const heal = get('typing-heal');
+const shield = get('typing-shield');
+const arena = get('battle-ui');
+function correctLetters(count) {
+    for (let n = 0; n < count; n++) {
+        if (input.disabled) context.nextQuestion();
+        press('isthisgood'[input.value.length]);
+    }
+}
+function shortcut(key) {
+    let prevented = false;
+    context.handleTypingKeyDown({key, preventDefault() { prevented = true; }});
+    assert(prevented);
+}
+function tapSkill(name) {
+    const button = html.match(new RegExp('id="typing-' + name + '"[^>]*onclick="([^"]+)"'));
+    assert(button);
+    run(button[1]);
+}
+assert.equal(get('typing-heal-status').textContent, 'あと20文字');
+assert.equal(get('typing-shield-status').textContent, 'あと50文字');
+correctLetters(19);
+assert(heal.disabled && shield.disabled);
+assert.equal(get('typing-heal-status').textContent, 'あと1文字');
+input.value = input.value.slice(0, -1);
+context.handleTypingInput({data: null});
+correctLetters(1);
+assert.equal(get('typing-heal-status').textContent, 'あと1文字');
+correctLetters(1);
+context.nextQuestion();
+assert.equal(heal.dataset.state, 'full');
+shortcut('1');
+for (let n = 0; n < 4; n++) press('x');
+assert.equal(parts.playerHp.textContent, 'HP 64 / 100');
+assert.equal(get('typing-shield-status').textContent, 'あと30文字');
+assert(!heal.disabled);
+input.focused = false;
+tapSkill('heal');
+assert(input.focused);
+assert.equal(parts.playerHp.textContent, 'HP 94 / 100');
+assert.equal(parts.callout.dataset.effect, 'heal');
+shortcut('1');
+assert.equal(parts.playerHp.textContent, 'HP 94 / 100');
+correctLetters(30);
+assert(input.disabled && shield.disabled);
+tapSkill('shield');
+assert(!arena.classList.contains('typing-protected'));
+context.nextQuestion();
+assert(!shield.disabled);
+correctLetters(1);
+shortcut('2');
+assert.equal(input.value, 'i');
+assert(shield.disabled && arena.classList.contains('typing-protected'));
+const missedBeforeGuard = run('typingMissedKeys');
+press('x');
+assert.equal(parts.callout.dataset.effect, 'guard');
+assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
+assert.equal(run('typingMissedKeys'), missedBeforeGuard + 1);
+assert(run('hasMadeMistake'));
+assert(get('typing-shield-status').textContent.includes('20文字'));
+correctLetters(19);
+context.nextQuestion();
+assert(get('typing-shield-status').textContent.includes('残り1文字'));
+press('x');
+assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
+correctLetters(1);
+assert(!arena.classList.contains('typing-protected'));
+tapSkill('shield');
+press('x');
+assert.equal(parts.playerHp.textContent, 'HP 91 / 100');
+assert.equal(heal.dataset.state, 'used');
+assert.equal(shield.dataset.state, 'used');
+context.resetQuiz();
+context.startQuiz('typing');
+assert.equal(heal.dataset.state, 'charging');
+assert.equal(shield.dataset.state, 'charging');
+assert.equal(get('typing-shield-fill').style.transform, 'scaleX(0)');
+console.log('PASS: skill charge, full HP protection, tap and keyboard activation, 20 protected letters across questions, single use and restart.');
+
 const quizExit = html.match(/<button[^>]*class="app-return-button" id="quiz-exit" onclick="([^"]+)"/);
 assert(quizExit);
 run(`resetQuiz(); ${typingStart[1]}; ${quizExit[1]}`);

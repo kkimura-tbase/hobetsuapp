@@ -382,6 +382,9 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         hit: {pitch: 170, low: 64, filter: 1050, duration: .075, level: .16},
         finish: {pitch: 120, low: 47, filter: 720, duration: .15, level: .25},
         enemy: {pitch: 105, low: 43, filter: 570, duration: .14, level: .19},
+        heal: {pitch: 392, low: 1047, filter: 1550, duration: .32, level: .12},
+        shield: {pitch: 185, low: 880, filter: 2450, duration: .42, level: .16},
+        guard: {pitch: 625, low: 380, filter: 2750, duration: .1, level: .09},
         miss: {pitch: 210, low: 120, filter: 450, duration: .04, level: .075}
     };
 
@@ -858,6 +861,12 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         keyDown(event) { paintKeyDown(event, typingUi); },
         attack(kind, damage, combo = 0) {
             if (typingUi) playAttack(kind, damage, typingUi, combo);
+        },
+        skill(kind, label) {
+            if (!typingUi) return;
+            playSound(kind);
+            typingUi.callout.dataset.effect = kind;
+            typingUi.callout.textContent = label;
         },
         knockout(won, label) {
             if (!typingUi) return;

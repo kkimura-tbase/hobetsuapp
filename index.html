@@ -174,6 +174,45 @@
         }
         #app-shell .ib-phrase-play :is(#typing-battle-message, #quiz-status-row) { padding-block: 5px; }
         #typing-controls .ib-link { position: static; }
+        .typing-skill { display: none; }
+        #quiz-play.ib-phrase-play #quiz-status-row { flex-wrap: nowrap; }
+        .ib-phrase-play .typing-skill {
+            --power: #67ecd2; --tint: #143d41;
+            display: grid; flex: 1 1 0; max-width: 246px; min-width: 0; min-height: 52px;
+            gap: 2px; padding: 4px 8px 5px; border: 1px solid #405572; border-radius: 10px;
+            background: #1a2a46; color: #e2edff; line-height: 1.2; font-size: 14px; font-weight: 800;
+            touch-action: manipulation; cursor: default; font-variant-numeric: tabular-nums;
+        }
+        #typing-shield { --power: #96cdff; --tint: #153761; }
+        .typing-skill strong { display: flex; gap: 6px; align-items: center; justify-content: center; }
+        .typing-skill strong i { color: var(--power); }
+        .typing-skill kbd { font: bold 11px monospace; border: 1px solid currentColor; border-radius: 4px; padding: 1px 4px; }
+        .typing-skill small { color: #c0d0ea; font-size: 11px; }
+        .typing-skill-track { height: 4px; border-radius: 4px; background: #07162a; overflow: hidden; }
+        .typing-skill-track i { display: block; height: 100%; background: var(--power); transform-origin: left; }
+        .typing-skill[data-state="ready"]:enabled {
+            background: var(--power); color: #092034; border-color: #ebffff; cursor: pointer;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--power) 32%, transparent);
+        }
+        .typing-skill[data-state="ready"]:enabled :is(i, small) { color: inherit; }
+        .typing-skill[data-state="ready"]:enabled .typing-skill-track i { background: var(--tint); }
+        .typing-skill:enabled:active { transform: scale(.97); }
+        .typing-skill[data-state="active"] { background: var(--tint); color: #fff; border-color: var(--power); }
+        .typing-skill[data-state="used"] { opacity: .6; }
+        #battle-ui.typing-protected .ib-player::before {
+            content: ""; position: absolute; inset: 2% 16%; border-radius: 50%;
+            background: radial-gradient(ellipse, #49bfff08 45%, #52cdff70);
+            border: 2px solid #9ef3ff; box-shadow: inset 0 0 14px #50bdff, 0 0 15px #56beff;
+        }
+        #battle-ui .ib-callout[data-effect="heal"] { color: #83ffcd; }
+        #battle-ui .ib-callout:is([data-effect="shield"], [data-effect="guard"]) { color: #92ecff; }
+        @media (max-width: 560px) {
+            #quiz-play.ib-phrase-play #quiz-status-row { gap: 5px; padding-inline: 5px; }
+            .ib-phrase-play #quiz-progress, .typing-skill kbd { display: none; }
+            #quiz-play.ib-phrase-play #quiz-status-row > span { padding-inline: 6px; }
+            .ib-phrase-play .typing-skill { padding-inline: 4px; font-size: 12px; }
+            .typing-skill strong { gap: 3px; }
+        }
         #app-shell .ib-phrase-play #quiz-question-card { padding-block: 8px; }
         #app-shell .ib-phrase-play .ib-key-row { height: clamp(19px, min(4.6vw, 3.65dvh), 30px); }
         #app-shell #quiz-play.ib-phrase-play #feedback-message:empty { margin: 0; min-height: 0; }
@@ -449,6 +488,10 @@
                     <button type="button" id="quiz-start-typing" class="app-primary-button" onclick="startQuiz('typing')">
                         <i class="fas fa-play mr-2" aria-hidden="true"></i>ゲーム開始
                     </button>
+                    <p class="mt-3 text-sm text-gray-600 leading-relaxed">
+                        正しく打つとゲージがたまり、光ったボタンをタップして各1回使えます。<br>
+                        <b>① 体力回復</b>　HP＋30　／　<b>② 無敵モード</b>　20文字正解するまでダメージなし
+                    </p>
                     <div class="mt-4 p-3 bg-white rounded-xl border border-gray-200">
                         <h3 class="font-bold text-gray-700 mb-3 text-sm">タイピングモードのヒント設定</h3>
                         <div class="flex flex-col gap-2 text-left px-4">
@@ -492,10 +535,22 @@
                     </div>
                     <div id="quiz-response-panel">
                         <div id="quiz-status-row" class="w-full flex justify-center gap-6 items-center text-sm sm:text-base font-bold text-gray-500 mb-4 px-2">
+                            <button type="button" id="typing-heal" class="typing-skill" disabled aria-keyshortcuts="1"
+                                onpointerdown="event.preventDefault()" onclick="useTypingSkill('heal')">
+                                <strong><i class="fas fa-heart-pulse" aria-hidden="true"></i>体力回復<kbd>1</kbd></strong>
+                                <small id="typing-heal-status"></small>
+                                <span class="typing-skill-track" aria-hidden="true"><i id="typing-heal-fill"></i></span>
+                            </button>
                             <span id="quiz-progress" class="bg-gray-100 px-4 py-1.5 rounded-full">問題: 1 / 4</span>
                             <span class="bg-gray-100 px-4 py-1.5 rounded-full text-gray-600 shadow-inner">
                                 <i class="fas fa-stopwatch text-indigo-500 mr-1"></i> <span id="quiz-timer" class="font-mono">0.0秒</span>
                             </span>
+                            <button type="button" id="typing-shield" class="typing-skill" disabled aria-keyshortcuts="2"
+                                onpointerdown="event.preventDefault()" onclick="useTypingSkill('shield')">
+                                <strong><i class="fas fa-shield-halved" aria-hidden="true"></i>無敵モード<kbd>2</kbd></strong>
+                                <small id="typing-shield-status"></small>
+                                <span class="typing-skill-track" aria-hidden="true"><i id="typing-shield-fill"></i></span>
+                            </button>
                         </div>
                     
                         <div id="quiz-question-card" class="bg-white border-2 border-indigo-50 w-full p-6 sm:p-8 rounded-xl shadow-sm mb-6 min-h-[120px] flex flex-col justify-center relative">
@@ -515,7 +570,7 @@
                             </div>
                             <input type="text" id="hidden-typing-input" class="ib-phrase-input" inputmode="text" lang="en"
                                 autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"
-                                oninput="handleTypingInput(event)" onkeydown="InfinitiveBattle.typing.keyDown(event)"
+                                oninput="handleTypingInput(event)" onkeydown="handleTypingKeyDown(event)"
                                 aria-describedby="feedback-message">
                             <div id="typing-keyboard"></div>
                         </div>
@@ -1675,6 +1730,9 @@
         const PLAYER_MAX_HP = 100;
         const TYPING_MISS_DAMAGE = 9;
         const TYPING_PERFECT_RECOVERY = 10;
+        const TYPING_HEAL_HP = 30;
+        const TYPING_SHIELD_KEYS = 20;
+        let typingSkills = null;
         let playerCurrentHP = PLAYER_MAX_HP;
         let enemyMaxHP = 10;
         let enemyCurrentHP = 10;
@@ -1784,6 +1842,8 @@
         function closeTypingBattle() {
             clearTimeout(typingEndTimer);
             typingEndTimer = null;
+            typingSkills = null;
+            document.getElementById('battle-ui').classList.remove('typing-protected');
             InfinitiveBattle.typing.close();
         }
 
@@ -1797,6 +1857,66 @@
             if (!input.disabled) {
                 input.focus({preventScroll: true});
                 input.setSelectionRange(input.value.length, input.value.length);
+            }
+        }
+
+        function updateTypingSkills() {
+            const locked = document.getElementById('hidden-typing-input').disabled;
+            document.getElementById('battle-ui').classList.toggle('typing-protected', typingSkills.shield.remaining > 0);
+            for (const [name, skill] of Object.entries(typingSkills)) {
+                const button = document.getElementById('typing-' + name);
+                const needed = Math.max(0, skill.goal - typingCorrectKeys);
+                let state, text;
+                let fill = 1 - needed / skill.goal;
+                if (skill.remaining > 0) {
+                    state = 'active';
+                    text = `無敵中・残り${skill.remaining}文字`;
+                    fill = skill.remaining / TYPING_SHIELD_KEYS;
+                } else if (skill.used) {
+                    state = 'used';
+                    text = '使用済み';
+                    fill = 0;
+                } else if (needed > 0) {
+                    state = 'charging';
+                    text = `あと${needed}文字`;
+                } else if (name === 'heal' && playerCurrentHP === PLAYER_MAX_HP) {
+                    state = 'full';
+                    text = 'HP満タン';
+                } else {
+                    state = 'ready';
+                    text = name === 'heal' ? `HP＋${TYPING_HEAL_HP}` : `${TYPING_SHIELD_KEYS}文字分`;
+                }
+                button.disabled = locked || state !== 'ready';
+                button.dataset.state = state;
+                document.getElementById('typing-' + name + '-status').textContent = text;
+                document.getElementById('typing-' + name + '-fill').style.transform = `scaleX(${fill})`;
+            }
+        }
+
+        function useTypingSkill(name) {
+            if (!typingSkills || document.getElementById('typing-' + name).disabled) return;
+            const skill = typingSkills[name];
+            skill.used = true;
+            if (name === 'heal') {
+                const recovered = Math.min(TYPING_HEAL_HP, PLAYER_MAX_HP - playerCurrentHP);
+                playerCurrentHP += recovered;
+                InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
+                InfinitiveBattle.typing.skill('heal', `HP ＋${recovered}`);
+            } else {
+                skill.remaining = TYPING_SHIELD_KEYS;
+                InfinitiveBattle.typing.skill('shield', '無敵モード！');
+            }
+            document.getElementById('feedback-message').textContent = '';
+            updateTypingSkills();
+            focusTypingInput();
+        }
+
+        function handleTypingKeyDown(event) {
+            InfinitiveBattle.typing.keyDown(event);
+            if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            if (event.key === '1' || event.key === '2') {
+                event.preventDefault();
+                if (!event.repeat) useTypingSkill(event.key === '1' ? 'heal' : 'shield');
             }
         }
 
@@ -1827,6 +1947,12 @@
 
             if (isTyping) {
                 playerCurrentHP = PLAYER_MAX_HP;
+                // Scale both gauges with the actual phrase set, including custom phrases.
+                const totalKeys = quizQuestions.reduce((sum, q) => sum + q.english.replace(/[^a-z]/gi, '').length, 0);
+                typingSkills = {
+                    heal: {goal: Math.max(1, Math.ceil(totalKeys * .2)), used: false},
+                    shield: {goal: Math.max(1, Math.ceil(totalKeys * .5)), used: false, remaining: 0}
+                };
                 InfinitiveBattle.typing.mount(play, document.getElementById('battle-ui'),
                     document.getElementById('typing-keyboard'), document.getElementById('typing-sound'));
             }
@@ -1868,6 +1994,7 @@
                 InfinitiveBattle.typing.round(`第${currentQuestionIndex + 1}問 / ${quizQuestions.length}`);
                 InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
                 InfinitiveBattle.typing.hp('enemy', enemyCurrentHP, enemyMaxHP);
+                updateTypingSkills();
                 enemyDialogueStage = '';
                 updateEnemyDialogue('start');
                 document.getElementById('perfect-status').textContent = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
@@ -1988,6 +2115,7 @@
             clearAutoNext();
             cancelQuizTimer();
             document.getElementById('hidden-typing-input').disabled = true;
+            updateTypingSkills();
             
             const feedbackMsg = document.getElementById('feedback-message');
             feedbackMsg.innerHTML = '<span class="text-red-600 bg-red-100 px-6 py-2 rounded-full text-xl sm:text-2xl font-black animate-pulse"><i class="fas fa-skull"></i> GAME OVER...</span>';
@@ -1998,7 +2126,7 @@
 
         function handleTypingInput(event) {
             const hiddenInput = document.getElementById('hidden-typing-input');
-            if (quizMode !== 'typing' || hiddenInput.disabled || event?.isComposing) return;
+            if (!typingSkills || hiddenInput.disabled || event?.isComposing) return;
             const handledAt = performance.now();
             const inputAt = event?.timeStamp > 0 && event.timeStamp <= handledAt ? event.timeStamp : handledAt;
             const rawVal = hiddenInput.value;
@@ -2033,19 +2161,23 @@
                     
                     hiddenInput.value = validTypedChars;
                     
-                    playerCurrentHP = Math.max(0, playerCurrentHP - TYPING_MISS_DAMAGE);
                     typingMissedKeys++;
                     hiddenInput.setAttribute('aria-invalid', 'true');
-                    InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
                     InfinitiveBattle.typing.key(typedChars[i], 'miss');
-                    InfinitiveBattle.typing.attack('enemy', TYPING_MISS_DAMAGE);
-
-                    if (playerCurrentHP <= 0) {
-                        gameOver();
-                        return; 
+                    if (typingSkills.shield.remaining > 0) {
+                        InfinitiveBattle.typing.skill('guard', 'GUARD!');
+                        feedbackMsg.innerHTML = '<span class="text-sky-200">無敵でガード！ ダメージなし</span>';
+                    } else {
+                        playerCurrentHP = Math.max(0, playerCurrentHP - TYPING_MISS_DAMAGE);
+                        InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
+                        InfinitiveBattle.typing.attack('enemy', TYPING_MISS_DAMAGE);
+                        if (playerCurrentHP <= 0) {
+                            gameOver();
+                            return;
+                        }
+                        updateTypingSkills();
+                        feedbackMsg.innerHTML = '<span class="text-red-500 bg-red-100 px-4 py-1 rounded-full"><i class="fas fa-times-circle"></i> OUCH! (ダメージを受けました)</span>';
                     }
-
-                    feedbackMsg.innerHTML = '<span class="text-red-500 bg-red-100 px-4 py-1 rounded-full"><i class="fas fa-times-circle"></i> OUCH! (ダメージを受けました)</span>';
                     
                     const targetSpan = typingCharElements[i];
                     targetSpan.classList.add('shake', 'border-red-400', 'bg-red-50');
@@ -2079,12 +2211,16 @@
                 const damage = validTypedChars.length - lastValidCount;
                 lastValidCount = validTypedChars.length;
                 typingCorrectKeys += damage;
+                typingSkills.shield.remaining = Math.max(0, typingSkills.shield.remaining - damage);
                 enemyCurrentHP = Math.max(0, enemyCurrentHP - damage);
                 InfinitiveBattle.typing.hp('enemy', enemyCurrentHP, enemyMaxHP);
                 if (!event?.data) InfinitiveBattle.typing.key(validTypedChars.at(-1), 'hit');
                 hiddenInput.setAttribute('aria-invalid', 'false');
                 updateEnemyDialogue(enemyCurrentHP / enemyMaxHP <= 0.25 ? 'low' : enemyCurrentHP / enemyMaxHP <= 0.5 ? 'half' : 'start');
-                if (!completed) InfinitiveBattle.typing.attack('hit', damage, lastValidCount);
+                if (!completed) {
+                    updateTypingSkills();
+                    InfinitiveBattle.typing.attack('hit', damage, lastValidCount);
+                }
             }
 
             typingCharElements.forEach((span, index) => {
@@ -2150,6 +2286,7 @@
                 updateEnemyDialogue('defeated');
                 document.getElementById('perfect-status').textContent = '⚔️ 撃破！ 次はノーミス必殺を狙おう';
             }
+            updateTypingSkills();
 
             const isLast = (currentQuestionIndex >= quizQuestions.length - 1);
             if (!isLast) {
