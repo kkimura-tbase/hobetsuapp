@@ -4,7 +4,8 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync('index.html', 'utf8');
 const main = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-const scripts = ['infinitive-fighter-art.js', 'infinitive-battle.js', 'passive-battle.js'];
+const scripts = ['infinitive-fighter-art.js', 'infinitive-battle.js', 'passive-battle.js',
+    'typing-battle-art.js', 'word-sniper-art.js', 'word-sniper.js'];
 const ids = new Map();
 for (const [, id, classes] of html.matchAll(/id="([^"]+)"[^>\n]*?class="([^"]*)"/g)) {
     ids.set(id, node(classes));
@@ -37,11 +38,12 @@ const timeoutJobs = new Map();
 const renderJobs = new Map();
 let now = 1000;
 let nextId = 0;
+const hotkeys = {};
 const context = vm.createContext({
     window: {}, document: {
         hidden: false, getElementById: get, createElement: () => node(),
         querySelector: selector => selector === '#grammar-chooser h2' ? get('grammar-heading') : {value: 'initial'},
-        addEventListener() {}
+        addEventListener(type, listener) { hotkeys[type] = listener; }
     },
     performance: {now: () => now},
     requestAnimationFrame(callback) { renderJobs.set(++nextId, callback); return nextId; },
@@ -72,6 +74,10 @@ assert(get('view-passive').innerHTML.includes('過去分詞で強攻撃'));
 assert(get('view-infinitive').classList.contains('hidden'));
 assert(run("PassiveBattle.rules.battleScene(PassiveBattle.rules.createRun(), true).includes('pb-shared-fighter')"));
 run("switchTab('quiz')");
+assert(html.includes('<script src="typing-battle-art.js"></script>'));
+for (const key of ['--tb-rooftop', '--tb-versus']) {
+    assert(get('view-quiz').style[key].startsWith('url(data:image/webp;base64,'));
+}
 assert(get('view-grammar').classList.contains('hidden'));
 assert(get('view-passive').classList.contains('hidden'));
 assert(!html.includes('id="tab-order"'));
@@ -90,6 +96,10 @@ assert(play.classList.contains('ib-phrase-play'));
 assert(!play.classList.contains('hidden'));
 assert(!get('typing-stage-panel').classList.contains('hidden'));
 assert(get('battle-ui').innerHTML.includes('data:image/webp;base64,'));
+assert(get('battle-ui').innerHTML.includes('tb-portrait'));
+assert(!get('battle-ui').innerHTML.includes('ib-city'));
+assert(run("typingCharElements[0].classList.contains('tb-cursor')"));
+assert.equal(get('typing-display').children.at(-1).children.at(-1).textContent, '?');
 assert(get('typing-keyboard').innerHTML.includes('JIS キーボード'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
 assert.equal(get('hidden-typing-input').focused, true);
@@ -113,11 +123,15 @@ assert.equal(parts.lastKey.textContent, wrong);
 assert.equal(parts.lastKey.dataset.state, 'miss');
 assert.equal(parts.playerHp.textContent, 'HP 91 / 100');
 assert.equal(parts.callout.dataset.effect, 'enemy');
+assert.equal(get('perfect-status').dataset.effect, 'enemy');
+assert.equal(parts.playerDrain.style.transform, parts.playerBar.style.transform);
 assert(parts.callout.textContent.endsWith('−9'));
 press(answer[0]);
 assert.equal(parts.lastKey.dataset.state, 'hit');
 assert.equal(keys.find(key => key.dataset.key === answer[0].toUpperCase()).dataset.state, 'hit');
 assert.equal(parts.callout.dataset.effect, 'hit');
+assert.equal(parts.callout.textContent, '1 HIT');
+assert(run("!typingCharElements[0].classList.contains('tb-cursor') && typingCharElements[1].classList.contains('tb-cursor')"));
 now = 9600;
 for (const char of answer.slice(1)) press(char, 9000);
 assert.equal(run('timeRecords[0]'), 2);
@@ -129,6 +143,7 @@ now = 12600;
 run('nextQuestion()');
 assert.equal(run('questionStartTime'), null);
 assert.equal(scene.dataset.outcome, undefined);
+assert.equal(parts.callout.textContent, '');
 assert.equal(parts.lastKey.textContent, '…');
 assert.equal(parts.playerHp.textContent, 'HP 91 / 100');
 const nextAnswer = run('typingCharElements.map(span => span.dataset.targetChar).join("")');
@@ -201,6 +216,7 @@ assert.equal(get('typing-shield-status').textContent, 'あと50文字');
 correctLetters(19);
 assert(heal.disabled && shield.disabled);
 assert.equal(get('typing-heal-status').textContent, 'あと1文字');
+assert.equal(parts.callout.textContent, '9 HIT');
 input.value = input.value.slice(0, -1);
 context.handleTypingInput({data: null});
 correctLetters(1);
@@ -218,6 +234,7 @@ tapSkill('heal');
 assert(input.focused);
 assert.equal(parts.playerHp.textContent, 'HP 94 / 100');
 assert.equal(parts.callout.dataset.effect, 'heal');
+assert.equal(parts.callout.textContent, 'リカバリーコア\nHP＋30');
 shortcut('1');
 assert.equal(parts.playerHp.textContent, 'HP 94 / 100');
 correctLetters(30);
@@ -226,18 +243,23 @@ tapSkill('shield');
 assert(!arena.classList.contains('typing-protected'));
 context.nextQuestion();
 assert(!shield.disabled);
+assert.equal(get('typing-shield-status').textContent, '20文字無敵');
 correctLetters(1);
 shortcut('2');
+assert.equal(parts.callout.textContent, 'ミラージュガード\n20文字無敵');
 assert.equal(input.value, 'i');
 assert(shield.disabled && arena.classList.contains('typing-protected'));
 const missedBeforeGuard = run('typingMissedKeys');
 press('x');
 assert.equal(parts.callout.dataset.effect, 'guard');
+assert.equal(get('perfect-status').dataset.effect, 'guard');
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
 assert.equal(run('typingMissedKeys'), missedBeforeGuard + 1);
 assert(run('hasMadeMistake'));
 assert(get('typing-shield-status').textContent.includes('20文字'));
-correctLetters(19);
+correctLetters(1);
+assert.equal(parts.callout.textContent, '1 HIT');
+correctLetters(18);
 context.nextQuestion();
 assert(get('typing-shield-status').textContent.includes('残り1文字'));
 press('x');
@@ -280,35 +302,164 @@ for (const mode of ['en2ja', 'ja2en']) {
 }
 console.log('PASS: phrase typing battle, start button, HP and both outcomes, render delays excluded from average, and multiple-choice modes.');
 
-for (const [tab, game] of [['shoot', 'Shoot'], ['wh', 'Wh']]) {
-    const gamePlay = get(tab + '-play');
-    const setup = get(tab + '-setup');
-    run(`switchTab('${tab}'); start${game}Game()`);
-    assert(gamePlay.classList.contains('action-game-play'));
-    assert(!gamePlay.classList.contains('hidden'));
-    assert(setup.classList.contains('hidden'));
-    if (tab === 'shoot') {
-        assert(run("shootQuestions.some(question => question.ja === '仕上げにセットしましょうか？')"));
-        run('shootTargets.find(target => target.isAns).y = -90');
-        renderAt(now + 16);
-        assert(timeoutJobs.has(run('shootNextQuestionTimeout')));
-    }
-    run("switchTab('list')");
-    assert(!run(tab + 'GameActive'));
-    assert(gamePlay.classList.contains('hidden'));
-    assert(!setup.classList.contains('hidden'));
-    if (tab === 'shoot') assert(!timeoutJobs.has(run('shootNextQuestionTimeout')));
+run("switchTab('wh'); startWhGame()");
+assert(get('wh-play').classList.contains('action-game-play'));
+assert(!get('wh-play').classList.contains('hidden'));
+assert(get('wh-setup').classList.contains('hidden'));
+run("switchTab('list')");
+assert(!run('whGameActive'));
+assert(get('wh-play').classList.contains('hidden'));
+assert(!get('wh-setup').classList.contains('hidden'));
+run("switchTab('wh'); startWhGame(); endWhGame(false)");
+assert(get('wh-play').classList.contains('hidden'));
+assert(!get('wh-result').classList.contains('hidden'));
+console.log('PASS: question word game quits, restarts, and shows results.');
 
-    run(`switchTab('${tab}'); start${game}Game(); end${game}Game(false)`);
-    assert(gamePlay.classList.contains('hidden'));
-    assert(!get(tab + '-result').classList.contains('hidden'));
+const shoot = get('shoot-play');
+const targets = () => get('sn-field').children;
+const advance = frames => {
+    for (let i = 0; i < frames; i++) renderAt(now + 125);
+};
+const advance60Hz = frames => {
+    for (let i = 0; i < frames; i++) renderAt(now + 1000 / 60);
+};
+function droneBounds() {
+    return targets().map(({style}) => {
+        const [x, y] = style.transform.match(/[-.\d]+px/g).map(parseFloat);
+        return {x, y, right: x + parseFloat(style.width), bottom: y + parseFloat(style.height)};
+    });
 }
-console.log('PASS: action games return to setup when quit, restart, and show results after a game ends.');
+function checkFlight() {
+    const {width, height} = get('sn-field').getBoundingClientRect();
+    const paths = targets().map(() => []);
+    for (let frame = 0; frame < 42; frame++) {
+        advance(1);
+        const boxes = droneBounds();
+        boxes.forEach((a, i) => {
+            paths[i].push(a.x);
+            assert(a.x >= 0 && a.y >= 0 && a.right <= width + .01 && a.bottom <= height + .01);
+            for (const b of boxes.slice(i + 1)) {
+                assert(a.right < b.x || b.right < a.x || a.bottom < b.y || b.bottom < a.y);
+            }
+        });
+    }
+    for (const xs of paths) assert(Math.max(...xs) - Math.min(...xs) > width * .16);
+}
+function fire(correct, frames) {
+    const slot = targets().findIndex(el => (el.attrs['aria-label'] === 'hi') === correct && !el.disabled);
+    assert(slot >= 0);
+    const event = {key: String(slot + 1), preventDefault() {}};
+    hotkeys.keydown(event);
+    assert.equal(shoot.dataset.firing, 'true');
+    advance(frames);
+    hotkeys.keyup(event);
+}
+run("switchTab('shoot'); WordSniper.start(phraseData.filter(phrase => phrase.id === 11))");
+assert(shoot.classList.contains('action-game-play'));
+assert(!shoot.classList.contains('hidden'));
+assert(get('shoot-setup').classList.contains('hidden'));
+assert.equal(get('shoot-ja').textContent, '仕上げにセットしましょうか？');
+assert(get('view-shoot').style['--sn-world'].startsWith('url(data:image/webp;base64,'));
+assert.equal(new Set(targets().map(el => el.attrs['aria-label'])).size, 5);
+assert.equal(get('sn-field').dataset.flight, 'orbit');
+checkFlight();
+run("WordSniper.start(Array(11).fill({english:'Hi!', meaning:'こんにちは'}))");
+advance(28);
+assert.equal(shoot.dataset.warning, 'true');
+run('WordSniper.pause(true)');
+const beforePause = get('sn-time').textContent;
+const pausedDrones = droneBounds();
+advance(30);
+assert.equal(get('sn-time').textContent, beforePause);
+assert.deepEqual(droneBounds(), pausedDrones);
+run('WordSniper.pause(false)');
+advance(9);
+assert.match(get('sn-alert').textContent, /GUARD/);
+assert.equal(get('shoot-hp').textContent, 100);
+fire(false, 0);
+advance60Hz(8);
+assert.equal(get('shoot-hp').textContent, 92);
+assert.equal(get('sn-gap').textContent, '?');
+advance(1);
+for (let i = 1; i <= 3; i++) {
+    // Release immediately. No input should be required for the follow-up hits.
+    fire(true, 0);
+    advance60Hz(8);
+    assert.equal(get('sn-gap').textContent, 'Hi');
+    assert.equal(get('shoot-score').textContent, 20 * i);
+    advance60Hz(10);
+    assert.equal(get('sn-wave').textContent, 'WAVE 0' + (i + 1));
+    assert.equal(get('sn-gap').textContent, '?');
+    assert.equal(get('sn-recap').hidden, false);
+    assert.equal(get('sn-last-word').textContent, 'Hi');
+    assert.equal(get('sn-last-after').textContent, '!');
+    assert.equal(get('sn-combo').textContent, i === 1 ? 'NICE!' : i + ' COMBO');
+}
+assert.equal(get('sn-burst').disabled, false);
+hotkeys.keydown({key:' ', preventDefault() {}});
+assert.equal(shoot.dataset.burst, 'true');
+fire(true, 0);
+advance60Hz(4);
+assert.equal(get('shoot-score').textContent, 100);
+advance60Hz(10);
+assert.equal(get('sn-wave').textContent, 'BOSS 05');
+assert.equal(targets()[2].dataset.model, 'titan');
+fire(true, 0);
+advance60Hz(8);
+assert.equal(get('shoot-score').textContent, 220);
+run("switchTab('list')");
+advance(10);
+assert.equal(targets().length, 0);
+assert.equal(get('sn-recap').hidden, true);
+assert(shoot.classList.contains('hidden'));
+assert(!get('shoot-setup').classList.contains('hidden'));
+run("switchTab('shoot'); WordSniper.start(Array(11).fill({english:'Hi!', meaning:'こんにちは'}))");
+for (let i = 0; i < 4; i++) {
+    fire(true, 0);
+    advance60Hz(18);
+}
+assert.equal(get('sn-wave').textContent, 'BOSS 05');
+assert.equal(get('sn-field').dataset.flight, 'sweep');
+checkFlight();
+fire(true, 0);
+advance60Hz(2);
+fire(true, 0);
+advance60Hz(20);
+assert.equal(get('shoot-score').textContent, 140);
+assert.equal(get('sn-combo').textContent, '5 COMBO');
+advance60Hz(14);
+fire(false, 0);
+advance60Hz(12);
+assert.equal(get('sn-recap').hidden, true);
+fire(true, 0);
+advance60Hz(18);
+assert.equal(get('sn-combo').textContent, 'NICE!');
+fire(true, 0);
+run('WordSniper.pause(true); WordSniper.pause(false)');
+advance60Hz(20);
+assert.equal(get('shoot-score').textContent, 160);
+run("switchTab('shoot'); WordSniper.start([{english:'Hi!', meaning:'こんにちは'}])");
+advance(35);
+fire(true, 2);
+assert.equal(get('shoot-hp').textContent, 85);
+advance(2);
+assert.equal(targets().length, 6);
+assert.equal(get('shoot-level-display').textContent, 2);
+advance(120);
+assert.equal(targets().length, 8);
+checkFlight();
+advance(750);
+assert(shoot.classList.contains('hidden'));
+assert(!get('shoot-result').classList.contains('hidden'));
+assert.equal(get('sn-review').textContent, 'Hi!');
+assert.equal(get('sn-clears').textContent, 1);
+assert.equal(get('shoot-final-score').textContent, '20');
+console.log('PASS: Word Sniper tap volleys, 300 ms waves, combos, recap, cover, counter, burst, boss, pause, quit, restart and results.');
 
 function node(initialClasses = '') {
     const classes = new Set(initialClasses.split(/\s+/).filter(Boolean));
     return {
-        children: [], dataset: {}, attrs: {}, style: {}, value: '', textContent: '',
+        children: [], dataset: {}, attrs: {}, style: {setProperty(name, value) { this[name] = value; }}, value: '', textContent: '',
         set innerHTML(value) { this.markup = value; this.children = []; },
         get innerHTML() { return this.markup || ''; },
         classList: {
@@ -328,6 +479,7 @@ function node(initialClasses = '') {
             if (parent) parent.children = parent.children.filter(child => child !== this);
         },
         addEventListener() {},
+        getBoundingClientRect() { return {left:0, top:0, width:360, height:540}; },
         focus() { this.focused = true; },
         setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },
         querySelector() { return null; },

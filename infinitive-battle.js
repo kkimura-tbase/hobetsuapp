@@ -304,30 +304,6 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         .ib-result-metrics > div {padding: 10px 12px; background: #fff; border: 1px solid #dce3f3; border-radius: 10px}
         .ib-result-metrics dt {font-size: 12px; font-weight: 800; color: #435679}
         .ib-result-metrics dd {margin: 2px 0 0; color: #332e8f; font-size: clamp(20px, 5vw, 32px); font-weight: 900; font-variant-numeric: tabular-nums}
-        .ib-phrase-play, #quiz-result.ib-result {width: 100%; max-width: 760px; margin: 0 auto}
-        .ib-phrase-play #quiz-status-row {margin: 0; gap: 8px; flex-wrap: wrap; padding: 8px 10px}
-        .ib-phrase-play #quiz-status-row > span {background: #263858; color: #f4e0a4; font-size: 12px}
-        .ib-phrase-play #quiz-question-card {background: #1b2b49; border-color: #415b80; min-height: auto; margin: 0; padding: 12px; width: calc(100% - 20px)}
-        .ib-phrase-play #question-text {color: #eef7ff; font-size: clamp(15px, 3.6vw, 23px)}
-        .ib-phrase-play #typing-battle-message {background: #192740; padding: 7px 10px; margin: 0}
-        .ib-phrase-play #enemy-dialogue {padding: 3px 5px; color: #dfedff; background: transparent}
-        .ib-phrase-play #perfect-status {color: #ffe69c; margin-top: 3px; font-size: 12px}
-        .ib-phrase-play #typing-container {display: block; padding: 9px 10px 0; text-align: left}
-        .ib-phrase-input {position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none}
-        .ib-phrase-play #typing-display {min-height: 44px; gap: 6px 9px; justify-content: start; padding: 8px; cursor: text; color: #c5d7ed; background: #0e192e; border: 1px solid #526482}
-        .ib-phrase-play #typing-container:focus-within #typing-display {outline: 2px solid #8beadd; outline-offset: 1px}
-        .ib-phrase-play .ib-meter i[data-low="true"] {background: #fb7185}
-        .ib-phrase-play #typing-display > div {flex-wrap: wrap; max-width: 100%}
-        .ib-phrase-play #typing-display span {font-size: clamp(13px, 3.8vw, 20px); width: clamp(11px, 4vw, 23px); height: 1.45em; padding: 0; line-height: 1.2; border-bottom-width: 2px}
-        .ib-phrase-play #typing-display .text-indigo-600 {color: #abfff0; border-color: #66d5ca}
-        .ib-phrase-play #typing-display .text-red-400 {color: #ffbac4}
-        .ib-phrase-play #typing-display .bg-red-50 {background: #672840}
-        .ib-phrase-play #typing-display .border-gray-300 {border-color: #627b9f}
-        .ib-phrase-play #feedback-message {height: auto; min-height: 26px; margin: 5px 0 0; font-size: 14px; padding: 0 8px}
-        .ib-phrase-play #auto-next-msg {color: #c4d6ef; height: auto; min-height: 24px}
-        .ib-phrase-play #quiz-next-actions {padding: 0 10px 10px; margin-top: 6px}
-        #quiz-result.ib-result #quiz-average {padding: 10px 16px; background: #fff; border: 1px solid #dce3f3; box-shadow: none}
-        #quiz-result.ib-result #result-emoji {display: none}
         .ib-review {list-style: none; margin: 10px 0 0; padding: 0}
         .ib-review li {border-top: 1px solid #d7e0f0; padding: 8px 0; line-height: 1.5; font-size: 14px}
         @media (max-width: 450px) {
@@ -498,24 +474,43 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
             </div>`;
     }
 
+    function fighterHud(side, timed) {
+        const rival = side === 'enemy';
+        const meter = `<span class="ib-hp" data-part="${side}Hp"></span>
+            <div class="ib-meter" aria-hidden="true">
+                ${timed ? '' : `<i class="tb-drain" data-part="${side}Drain"></i>`}
+                <i data-part="${side}Bar"></i>
+            </div>`;
+        if (timed) return `<div class="${rival ? 'ib-foe' : ''}"><b>${rival ? 'GOU / 相手' : 'AOI / 自分'}</b>${meter}</div>`;
+        return `<div class="tb-side${rival ? ' ib-foe' : ''}">
+            <div class="tb-portrait" aria-hidden="true"></div>
+            <div class="tb-side-text">
+                <b>${rival ? 'GOU <small>相手</small>' : 'AOI <small>自分</small>'}</b>${meter}
+            </div>
+        </div>`;
+    }
+
     function arenaMarkup(timed) {
         const arenaArt = fighterBackground ? `style="--ib-fighter-art:${fighterBackground}"` : '';
+        const scenery = timed
+            ? '<div class="ib-moon"></div><div class="ib-city"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ib-floor"></div>'
+            : '<div class="tb-embers">' + Array.from({length: 14}, (_, n) =>
+                `<i style="left:${n * 7}%;top:${50 + n * 23 % 48}%;animation-delay:-${n * .73}s"></i>`).join('') + '</div>';
         return `
             <div class="ib-fight" aria-label="対戦ステージ" ${arenaArt}>
                 <div class="ib-fight-hud">
-                    <div><b>AOI / 自分</b><span class="ib-hp" data-part="playerHp"></span>
-                        <div class="ib-meter" aria-hidden="true"><i data-part="playerBar"></i></div></div>
+                    ${fighterHud('player', timed)}
                     <span class="ib-round" data-part="round"></span>
-                    <div class="ib-foe"><b>GOU / 相手</b><span class="ib-hp" data-part="enemyHp"></span>
-                        <div class="ib-meter" aria-hidden="true"><i data-part="enemyBar"></i></div></div>
+                    ${fighterHud('enemy', timed)}
                 </div>
                 <div class="ib-fight-stage" aria-hidden="true">
-                    <div class="ib-moon"></div><div class="ib-city"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                    <div class="ib-floor"></div>
+                    ${scenery}
                     <div class="ib-combatant ib-player" data-part="player">${sprite('player')}</div>
                     <div class="ib-combatant ib-rival" data-part="rival">${sprite('enemy')}</div>
                     <i class="ib-strike-trail" data-part="trail"></i><span class="ib-technique" data-part="technique"></span>
-                    <i class="ib-spark" data-part="spark"></i><span class="ib-callout" data-part="callout"></span>
+                    <i class="ib-spark" data-part="spark"></i>
+                    ${timed ? '' : '<i class="tb-shock" data-part="shock"></i><i class="tb-rush" data-part="rush"></i>'}
+                    <span class="ib-callout" data-part="callout"></span>
                     <div data-part="specialFx"></div>
                 </div>
                 ${timed ? `<div class="ib-danger" data-part="danger">相手の攻撃まで
@@ -583,7 +578,9 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
 
     function paintHP(screen, fighter, current, max) {
         screen[fighter + 'Hp'].textContent = `HP ${current} / ${max}`;
-        screen[fighter + 'Bar'].style.transform = `scaleX(${max ? current / max : 0})`;
+        const scale = `scaleX(${max ? current / max : 0})`;
+        screen[fighter + 'Bar'].style.transform = scale;
+        if (screen[fighter + 'Drain']) screen[fighter + 'Drain'].style.transform = scale;
     }
 
     function paintQuestion() {
@@ -692,8 +689,12 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         const defender = enemyAttack ? screen.player : screen.rival;
         const attackerArt = enemyAttack ? screen.rivalSprite : screen.playerSprite;
         const strike = kind === 'finish' ? '100%' : '50%';
-        const fightersDistance = (screen.arena.clientWidth || 480) * (heavy ? .22 : .15);
-        const travel = `${direction * fightersDistance}px`;
+        // Rooftop fighters stand 38% of the stage apart. CSS subtracts each
+        // pose's reach without measuring the layout on every keypress.
+        const reach = kind === 'finish' ? '42%' : '26%';
+        const travel = screen.shock
+            ? (enemyAttack ? 'calc(42% - 38cqw)' : `calc(38cqw - ${reach})`)
+            : `${direction * (screen.arena.clientWidth || 480) * (heavy ? .22 : .15)}px`;
         const pose = (node, frame, duration) => animate(node, [
             {backgroundPositionX: frame, easing: 'steps(1,end)'},
             {backgroundPositionX: '0%'}
@@ -704,7 +705,7 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
             const push = kind === 'finish' ? '-16px' : (combo % 2 ? '-3px' : '0px');
             const attackPose = `translate(${travel}, ${push})`;
             animate(attacker, [
-                {transform: attackPose}, {transform: attackPose, offset: .24}, {transform: 'none'}
+                {transform: attackPose}, {transform: attackPose, offset: screen.shock ? .36 : .24}, {transform: 'none'}
             ], heavy ? 250 : 145);
             animate(defender, [
                 {transform: `translate(${direction * (heavy ? 34 : 13)}px, ${heavy ? -7 : 0}px) rotate(${direction * (heavy ? 13 : 4)}deg)`},
@@ -721,6 +722,17 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
             ];
             animate(screen.trail, trailFrames, 460, screen.techniqueAnimations);
             animate(screen.technique, [{opacity: 1}, {opacity: 1, offset: .68}, {opacity: 0}], 600, screen.techniqueAnimations);
+        }
+        if (screen.shock) {
+            animate(screen.rush, [
+                {opacity: .92, transform: 'scaleY(1)'}, {opacity: 0, transform: 'scaleY(.15)'}
+            ], heavy ? 215 : 135);
+            animate(screen.shock, [
+                {opacity: .95, transform: 'scale(.32)'}, {opacity: 0, transform: `scale(${heavy ? 2.15 : 1.45})`}
+            ], heavy ? 360 : 210);
+            if (!heavy) animate(screen.callout, [
+                {transform: 'scale(1.2) rotate(-4deg)'}, {transform: 'none'}
+            ], 135);
         }
         animate(screen.spark, [{opacity: 0.9, transform: 'scale(.65) rotate(-15deg)'},
             {opacity: 0, transform: `scale(${heavy ? 2.5 : 1.45}) rotate(30deg)`}], heavy ? 300 : 165);
@@ -844,6 +856,8 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
             clearAnimations(typingUi);
             delete typingUi.arena.dataset.outcome;
             typingUi.callout.textContent = '';
+            delete typingUi.callout.dataset.effect;
+            typingUi.streak = 0;
             typingUi.round.textContent = label;
             for (const key of typingUi.litKeys) key.removeAttribute('data-state');
             typingUi.litKeys = [];
@@ -860,13 +874,25 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         },
         keyDown(event) { paintKeyDown(event, typingUi); },
         attack(kind, damage, combo = 0) {
-            if (typingUi) playAttack(kind, damage, typingUi, combo);
+            if (!typingUi) return;
+            playAttack(kind, damage, typingUi, combo);
+            if (kind === 'enemy') typingUi.streak = 0;
+            if (kind === 'hit') {
+                typingUi.streak += damage;
+                typingUi.callout.textContent = `${typingUi.streak} HIT`;
+            }
         },
         skill(kind, label) {
             if (!typingUi) return;
+            if (kind === 'guard') typingUi.streak = 0;
             playSound(kind);
             typingUi.callout.dataset.effect = kind;
             typingUi.callout.textContent = label;
+            if (!typingUi.player.animate || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+            const color = kind === 'heal' ? '#62ffc3' : '#71e3ff';
+            typingUi.animations.push(typingUi.player.animate([
+                {filter: `brightness(1.45) drop-shadow(0 0 10px ${color})`}, {filter: 'none'}
+            ], {duration: 360, easing: 'ease-out'}));
         },
         knockout(won, label) {
             if (!typingUi) return;

@@ -83,7 +83,6 @@
         #view-quiz:has(> .ib-phrase-play:not(.hidden)) { padding-bottom: 0; }
         :is(#view-shoot, #view-wh) > .action-game-play { min-height: 0; }
         #wh-play > div { flex: 1 1 auto; min-height: 0; }
-        #shoot-prompt { padding: 6px 10px 8px; }
         #wh-answers { gap: 8px; padding: 8px; }
         #wh-answers > button { min-height: 44px; padding-block: 5px; }
         .app-return-row:not(.hidden) { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
@@ -110,14 +109,12 @@
         #phrase-list-container > * { border-color: var(--app-edge); border-radius: 12px; box-shadow: 0 2px 8px #1937530d; }
         #app-shell .sr-entry { border-radius: 12px; }
         #app-shell #view-speech-review { max-width: 1100px; }
-        #app-shell :is(#quiz-setup, #shoot-setup, #wh-setup, #grammar-chooser) {
+        #app-shell :is(#quiz-setup, #wh-setup, #grammar-chooser) {
             width: 100%; max-width: 920px; margin-inline: auto;
             padding: clamp(16px, 3vw, 30px); border: 1px solid var(--app-edge);
             border-radius: var(--app-radius); background: var(--app-surface);
         }
-        #app-shell :is(#quiz-setup, #shoot-setup, #wh-setup) h2 { color: var(--app-ink); font-weight: 850; }
-        #app-shell #quiz-setup { max-width: 560px; }
-        #quiz-start-typing { width: 100%; min-height: 50px; margin-top: 12px; font-size: 1.125rem; }
+        #app-shell :is(#quiz-setup, #wh-setup) h2 { color: var(--app-ink); font-weight: 850; }
         .app-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
         .app-mode-grid button, .app-primary-button {
             min-height: 44px; padding: 10px 12px; border-radius: 10px;
@@ -167,56 +164,362 @@
         #quiz-response-panel { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; }
         #typing-stage-panel:not(.hidden) { width: 100%; min-width: 0; }
         #quiz-play > .app-return-row { width: 100%; padding-inline: 6px; margin-bottom: 8px; }
-        #app-shell #quiz-play.ib-phrase-play { max-width: 880px; overflow: clip; }
-        #quiz-play.ib-phrase-play > .app-return-row { background: #121e34; margin-bottom: 0; }
-        #app-shell .ib-phrase-play .ib-fight-stage {
-            --stage-height: clamp(108px, min(24dvh, 34vw), 228px);
+        /* Phrase typing — opening screen and shared arcade palette */
+        #view-quiz {
+            --ink: #081124; --cyan: #4bf2ee; --gold: #ffda56; --coral: #ff7964;
+            --display: Impact, "Arial Narrow", "Arial Black", sans-serif;
         }
-        #app-shell .ib-phrase-play :is(#typing-battle-message, #quiz-status-row) { padding-block: 5px; }
-        #typing-controls .ib-link { position: static; }
-        .typing-skill { display: none; }
-        #quiz-play.ib-phrase-play #quiz-status-row { flex-wrap: nowrap; }
-        .ib-phrase-play .typing-skill {
-            --power: #67ecd2; --tint: #143d41;
-            display: grid; flex: 1 1 0; max-width: 246px; min-width: 0; min-height: 52px;
-            gap: 2px; padding: 4px 8px 5px; border: 1px solid #405572; border-radius: 10px;
-            background: #1a2a46; color: #e2edff; line-height: 1.2; font-size: 14px; font-weight: 800;
-            touch-action: manipulation; cursor: default; font-variant-numeric: tabular-nums;
+        #app-shell #quiz-setup, #quiz-result.ib-result, #quiz-play.ib-phrase-play {
+            margin: 0 auto; width: 100%; max-width: 900px; padding: 0; overflow: clip;
+            color: #ecf5ff; background: var(--ink); border: 1px solid #29405c; border-radius: 16px;
+            box-shadow: 0 14px 32px #13275025;
         }
-        #typing-shield { --power: #96cdff; --tint: #153761; }
-        .typing-skill strong { display: flex; gap: 6px; align-items: center; justify-content: center; }
-        .typing-skill strong i { color: var(--power); }
-        .typing-skill kbd { font: bold 11px monospace; border: 1px solid currentColor; border-radius: 4px; padding: 1px 4px; }
-        .typing-skill small { color: #c0d0ea; font-size: 11px; }
-        .typing-skill-track { height: 4px; border-radius: 4px; background: #07162a; overflow: hidden; }
-        .typing-skill-track i { display: block; height: 100%; background: var(--power); transform-origin: left; }
-        .typing-skill[data-state="ready"]:enabled {
-            background: var(--power); color: #092034; border-color: #ebffff; cursor: pointer;
-            box-shadow: 0 0 12px color-mix(in srgb, var(--power) 32%, transparent);
+        .tb-cover, #quiz-result.ib-result #result-title {
+            display: grid; place-items: center; container-type: inline-size; position: relative;
+            height: clamp(146px, min(30vw, 30dvh), 265px); background: var(--tb-versus, none) center 35% / cover;
+            box-shadow: inset 0 -30px 28px -24px var(--ink);
         }
-        .typing-skill[data-state="ready"]:enabled :is(i, small) { color: inherit; }
-        .typing-skill[data-state="ready"]:enabled .typing-skill-track i { background: var(--tint); }
-        .typing-skill:enabled:active { transform: scale(.97); }
-        .typing-skill[data-state="active"] { background: var(--tint); color: #fff; border-color: var(--power); }
-        .typing-skill[data-state="used"] { opacity: .6; }
+        #app-shell #quiz-setup .tb-cover h2 {
+            color: #fff; font-size: clamp(10px, 1.7cqw, 16px); letter-spacing: .15em; text-shadow: 0 2px 4px #000;
+        }
+        .tb-logo, .tb-wordmark, #battle-ui .ib-round::before {
+            font: 400 9cqw/.92 var(--display); letter-spacing: -.015em;
+            transform: skew(-12deg) rotate(-5deg); text-shadow: 2px 3px #122543, 4px 5px #1197b8, 6px 9px 5px #0007;
+        }
+        .tb-logo { display: block; margin: 0 4cqw 1.8cqw 0; font-size: min(9cqw, 10dvh); }
+        .tb-logo b, .tb-wordmark b { color: var(--gold); font-weight: inherit; }
+        .tb-logo b { display: block; margin-left: 7cqw; text-shadow: 2px 3px #3b1320, 4px 5px #ec5429, 6px 9px 5px #0008; }
+        .tb-pregame { padding: 10px clamp(12px, 5vw, 54px) 18px; background: linear-gradient(#081124, #101d34); }
+        .tb-pregame legend { width: 100%; margin-bottom: 9px; font-size: 14px; font-weight: 800; }
+        .tb-hints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 12px); }
+        .tb-hints label {
+            display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center;
+            gap: 2px 7px; padding: 10px 0; color: #d4e4fa; background: #14233c; border: 1px solid #39506c;
+            border-radius: 8px; font-size: clamp(12px, 1.9vw, 15px); font-weight: 800; cursor: pointer;
+        }
+        .tb-hints label:hover { border-color: #b8e5ff; }
+        .tb-hints label:has(:checked) { color: var(--cyan); background: #103544; border-color: var(--cyan); box-shadow: inset 0 0 0 1px #61ffff5c; }
+        .tb-hints input { width: 14px; height: 14px; accent-color: var(--cyan); color-scheme: dark; }
+        .tb-hints small { grid-column: 1 / -1; font: 700 12px/1.5 Consolas, monospace; }
+        #quiz-start-typing, #quiz-result.ib-result > button {
+            display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px auto 0;
+            width: min(100%, 430px); min-height: 50px; border-radius: 7px; border: 1px solid #fff0a0;
+            font-size: 19px; font-weight: 900; letter-spacing: .08em; color: #161623;
+            background: linear-gradient(110deg, #ffb42b, #ffe971 48%, #ffbd2b);
+            box-shadow: 0 4px #bb591a, 0 7px 16px #ffb3291f; transform: skew(-7deg);
+        }
+        #quiz-start-typing:hover, #quiz-result.ib-result > button:hover { filter: brightness(1.1); }
+        #quiz-start-typing:active, #quiz-result.ib-result > button:active { translate: 0 2px; }
+        .tb-skill-intro { font-size: 13px; color: #c5d6ed; margin: 18px auto 6px; text-wrap: balance; }
+        .tb-guide { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 32px; font-size: 13px; }
+        .tb-guide > span { display: flex; align-items: center; gap: 8px; }
+        .tb-guide svg { width: 32px; height: 32px; flex-shrink: 0; }
+        .tb-guide b { display: grid; text-align: left; color: #65ffb9; line-height: 1.25; }
+        .tb-guide span + span b { color: #8bd7ff; }
+        .tb-guide small { font: italic 12px/1.15 var(--display); letter-spacing: .1em; }
+        .tb-guide kbd, .typing-skill kbd { font: 700 12px/1 monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid; }
+        .tb-extra { display: flex; gap: 18px; align-items: center; justify-content: center; padding: 12px; border-top: 1px solid #273a53; }
+        .tb-extra h3 { font-size: 13px; font-weight: 700; color: #d6e2f2; }
+        .tb-extra .app-mode-grid { width: min(62%, 350px); }
+        .tb-extra button { background: #16273e; border-color: #374966; color: #ecf5ff; font-size: 14px; padding: 4px; min-height: 40px; }
+        .tb-extra button:hover { background: #243b58; }
+
+        /* Arena. Keep the input and keyboard stable as the round changes. */
+        body.app-page:has(#view-quiz:not(.hidden) .ib-phrase-play:not(.hidden)) {
+            background: radial-gradient(ellipse at 9% 19%, #103855, transparent 51%),
+                radial-gradient(ellipse at 95% 26%, #431c36, transparent 49%), #040916;
+        }
+        #app-shell #quiz-play.ib-phrase-play {
+            --edge: clamp(8px, 2vw, 24px);
+            max-width: clamp(770px, 118dvh, 1060px); border-color: #3c516b;
+            box-shadow: 0 20px 64px #02071680;
+        }
+        #quiz-play.ib-phrase-play > .app-return-row { background: #0b1326; margin: 0; padding: 4px 10px 4px 16px; }
+        #typing-controls:not(.hidden) { display: flex; align-items: center; justify-content: space-between; flex: 1; }
+        .tb-wordmark { font-size: 21px; letter-spacing: .03em; transform: skew(-12deg); text-shadow: none; }
+        #typing-sound { position: static; padding: 6px 12px; border: 1px solid #3a4f6d; background: #192940; }
+        #typing-sound::before { content: "♪"; color: var(--cyan); margin-right: 5px; }
+        #typing-sound[aria-pressed="false"]::before { color: #aab5c3; }
+        #app-shell .ib-phrase-play #quiz-exit { min-height: 34px; border-radius: 7px; }
+        #battle-ui .ib-fight-hud {
+            background: linear-gradient(105deg, #0b3748, #101c32 34% 66%, #432035); padding: 6px 10px;
+            border-block: 1px solid #ffffff21; gap: 10px; text-align: left;
+        }
+        .tb-side { --team: var(--cyan); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+        .tb-side.ib-foe { --team: var(--coral); grid-template-columns: 1fr auto; }
+        .tb-portrait {
+            width: clamp(48px, 8vw, 82px); height: clamp(38px, 6dvh, 62px);
+            background: var(--tb-versus, none) 12% 26% / 430% auto;
+            clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%); box-shadow: inset 4px 0 var(--team);
+        }
+        .ib-foe .tb-portrait {
+            grid-area: 1 / 2; background-position: 88% 21%;
+            clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%); box-shadow: inset -4px 0 var(--team);
+        }
+        .tb-side-text { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px; line-height: 1.2; }
+        .ib-foe .tb-side-text { flex-direction: row-reverse; }
+        .tb-side b { font: italic 400 clamp(18px, 2.4vw, 24px)/1 var(--display); letter-spacing: .04em; color: var(--team); }
+        .tb-side b small { font: 700 11px "Segoe UI", sans-serif; letter-spacing: 0; color: #dfe9fb; }
+        #battle-ui .ib-hp { color: #fff; font: 800 clamp(10px, 1.6vw, 14px)/1.2 Consolas, monospace; margin: 0; }
+        #battle-ui .ib-meter {
+            width: 100%; height: clamp(10px, 1.65dvh, 17px); margin-top: 3px; position: relative; isolation: isolate;
+            transform: skew(-14deg); border-radius: 2px; border: 1px solid #96aac580; background: #090f1d;
+        }
+        #battle-ui .ib-meter::after {
+            position: absolute; content: ""; inset: 0;
+            background: repeating-linear-gradient(90deg, #0b13275c 0 1px, transparent 1px 10%), linear-gradient(#fff6, transparent 45%, #06142f33);
+        }
+        #battle-ui .ib-meter i { background: var(--team); }
+        #battle-ui .ib-meter i[data-low="true"] { background: #ff445e; }
+        #battle-ui .ib-meter .tb-drain { position: absolute; inset: 0; background: #fff0a0; transition: transform .36s ease-out; z-index: -1; }
+        #battle-ui .ib-round { text-align: center; color: #e7efff; font-size: clamp(10px, 1.3vw, 12px); font-variant-numeric: tabular-nums; }
+        #battle-ui .ib-round::before {
+            content: "VS"; display: block; color: var(--gold); font-size: clamp(25px, 4.3dvh, 42px);
+            text-shadow: 2px 2px #be4931; margin-bottom: 3px;
+        }
+        #battle-ui .ib-fight-stage {
+            container-type: inline-size;
+            --stage-height: clamp(132px, min(31dvh, 39vw), 325px);
+            background: linear-gradient(0deg, #06091e55, transparent 32%, #06091e10), var(--tb-rooftop, none) center 64% / cover, #342953;
+        }
+        #battle-ui .ib-combatant { width: min(45%, calc(var(--stage-height) * 1.13)); bottom: 4%; translate: -50% 0; }
+        #battle-ui .ib-player { left: 31%; --rim: #66f9ff9e; }
+        #battle-ui .ib-rival { left: 69%; right: auto; --rim: #ffa983ab; }
+        #battle-ui .ib-combatant::after {
+            position: absolute; content: ""; z-index: -1; inset: 88% 17% -1%;
+            background: radial-gradient(ellipse, #070720d9 10%, #0c0f2980 38%, transparent 69%);
+        }
+        #battle-ui .ib-combatant .ib-sprite { filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 3px 3px #080a18bf); }
+        #battle-ui .ib-fight[data-outcome="won"] .ib-rival::after,
+        #battle-ui .ib-fight[data-outcome="lost"] .ib-player::after { visibility: hidden; }
+        .tb-embers { position: absolute; inset: 0; pointer-events: none; }
+        .tb-embers i { position: absolute; width: 3px; height: 3px; background: #fff7c2; border-radius: 50%; box-shadow: 0 0 5px #ffc343; animation: tb-float 4.6s linear infinite; }
+        @keyframes tb-float { 0% {opacity: 0} 35% {opacity: .9} 100% {translate: 60px -85px; opacity: 0} }
+        #battle-ui .ib-callout {
+            inset: 12% auto auto 5%; font: italic 900 clamp(19px, 3.2vw, 34px)/1.2 var(--display);
+            letter-spacing: .025em; color: #ffdf52; text-shadow: 2px 3px #0b1124, -1px 0 #0b1124, 0 -1px #0b1124;
+            -webkit-text-stroke: 3px #0b1124; paint-order: stroke fill;
+        }
+        #battle-ui .ib-callout[data-effect="enemy"] { color: #ff8c75; }
+        #battle-ui .ib-callout[data-effect="heal"] { color: #84ffb7; }
+        #battle-ui .ib-callout:is([data-effect="guard"],[data-effect="shield"]) { color: #9ffbff; }
+        #battle-ui .ib-callout:is([data-effect="heal"],[data-effect="shield"]) {
+            inset: 10% auto auto 50%; translate: -50% 0; transform: skew(-7deg) rotate(-3deg);
+            padding: .3em .8em; border-block: 2px solid; white-space: pre;
+            background: #06142eef; box-shadow: 0 3px 12px #07112988;
+            font: 900 clamp(11px, 2.4cqw, 22px)/1.35 "Yu Gothic", sans-serif;
+            text-align: center; text-shadow: 0 0 10px currentColor; -webkit-text-stroke: 0;
+        }
+        #battle-ui [data-outcome] .ib-callout {
+            inset: 40% 0 auto; font-size: clamp(32px, 7vw, 76px); text-align: center; transform: skew(-8deg) rotate(-5deg);
+            color: #ffe45a; text-shadow: 3px 4px #b52d21, 5px 7px #190f25; -webkit-text-stroke-width: 5px;
+            animation: tb-ko .32s cubic-bezier(.15,.8,.18,1) both;
+        }
+        #battle-ui [data-outcome="lost"] .ib-callout { color: #ff8165; }
+        #battle-ui [data-outcome="won"] .ib-callout[data-effect="special"] { animation-delay: .55s; }
+        @keyframes tb-ko { from { scale: 1.7; opacity: 0 } to { scale: 1; opacity: 1 } }
+        #battle-ui .ib-special-cut { background: var(--tb-versus, none) left 26% / 155% auto, #081426; }
+        #battle-ui .ib-special-art { display: none; }
+        #battle-ui .ib-special-name { left: 45%; }
+        #battle-ui .ib-spark {
+            width: clamp(55px, 11vw, 105px); translate: -50% -50%; left: 68%; top: 32%;
+            background: radial-gradient(white 15%, #fff275 32%, #ff872c 65%); clip-path: polygon(0% 52%,35% 43%,8% 8%,43% 36%,54% 0,57% 39%,95% 19%,69% 44%,100% 51%,62% 55%,96% 98%,54% 65%,38% 91%,40% 61%,10% 72%,34% 54%);
+        }
+        #battle-ui .ib-spark[data-effect="enemy"] { left: 32%; background: radial-gradient(white 13%, #ff9680 32%, #ff315b 69%); }
+        .tb-rush {
+            position: absolute; z-index: 1; top: 24%; left: 43%; width: 25%; height: 17%; opacity: 0;
+            background: linear-gradient(95deg, transparent 3%, #34f3ff99 63%, #fdfffa);
+            clip-path: polygon(0 47%, 69% 24%, 45% 10%, 100% 39%, 100% 52%, 35% 100%, 70% 65%, 4% 72%, 57% 46%);
+        }
+        .ib-spark[data-effect="enemy"] ~ .tb-rush {
+            left: 32%; scale: -1 1; background: linear-gradient(95deg, transparent 3%, #ff745799 63%, #fff9cf);
+        }
+        .tb-shock {
+            position: absolute; z-index: 2; left: 68%; top: 32%; translate: -50% -50%; opacity: 0;
+            width: clamp(44px, 8vw, 90px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #fffbd3;
+            box-shadow: 0 0 14px #ff903f, inset 0 0 8px #fff3a2;
+        }
+        .ib-spark[data-effect="enemy"] + .tb-shock { left: 32%; }
         #battle-ui.typing-protected .ib-player::before {
             content: ""; position: absolute; inset: 2% 16%; border-radius: 50%;
             background: radial-gradient(ellipse, #49bfff08 45%, #52cdff70);
             border: 2px solid #9ef3ff; box-shadow: inset 0 0 14px #50bdff, 0 0 15px #56beff;
+            animation: tb-shield 1s ease-in-out infinite alternate;
         }
-        #battle-ui .ib-callout[data-effect="heal"] { color: #83ffcd; }
-        #battle-ui .ib-callout:is([data-effect="shield"], [data-effect="guard"]) { color: #92ecff; }
-        @media (max-width: 560px) {
-            #quiz-play.ib-phrase-play #quiz-status-row { gap: 5px; padding-inline: 5px; }
-            .ib-phrase-play #quiz-progress, .typing-skill kbd { display: none; }
-            #quiz-play.ib-phrase-play #quiz-status-row > span { padding-inline: 6px; }
-            .ib-phrase-play .typing-skill { padding-inline: 4px; font-size: 12px; }
-            .typing-skill strong { gap: 3px; }
+        @keyframes tb-shield { to { box-shadow: inset 0 0 22px #92fbff, 0 0 22px #65ffff; } }
+
+        /* Dialogue, two one-use skills, and input */
+        #typing-battle-message:not(.hidden) {
+            display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 7px var(--edge);
+            justify-content: space-between; align-items: center; border-bottom: 1px solid #2a3955;
+            margin: 0; background: #12203a; font-size: 13px; line-height: 1.45;
         }
-        #app-shell .ib-phrase-play #quiz-question-card { padding-block: 8px; }
-        #app-shell .ib-phrase-play .ib-key-row { height: clamp(19px, min(4.6vw, 3.65dvh), 30px); }
-        #app-shell #quiz-play.ib-phrase-play #feedback-message:empty { margin: 0; min-height: 0; }
-        #app-shell #quiz-play.ib-phrase-play #quiz-next-actions:not(:has(button:not(.hidden))) { display: none; }
+        #enemy-dialogue, #perfect-status { padding: 0; background: none; margin: 0; color: #edf6ff; font-size: inherit; }
+        #enemy-dialogue::before { content: "GOU"; color: var(--coral); font: italic 16px var(--display); margin-right: 9px; }
+        #perfect-status { color: #ffdd75; font-size: 12px; }
+        .ib-phrase-play #quiz-status-row { margin: 0; gap: clamp(8px, 1.8vw, 20px); padding: 10px var(--edge) 6px; }
+        .ib-phrase-play #quiz-progress, .ib-phrase-play .tb-clock i, .typing-skill { display: none; }
+        .ib-phrase-play .tb-clock { padding: 0; color: #f6faff; background: none; box-shadow: none; min-width: 6em; }
+        .ib-phrase-play .tb-clock::before { content: "TIME"; display: block; color: #94accb; font: 700 10px/1.2 Arial, sans-serif; letter-spacing: .18em; }
+        .ib-phrase-play #quiz-timer { font: 800 clamp(15px, 2.5vw, 22px)/1.2 Consolas, monospace; font-variant-numeric: tabular-nums; }
+        .ib-phrase-play .typing-skill {
+            --power: #68ffc6; --tint: #123634;
+            display: grid; flex: 1 1 0; min-width: 0; min-height: 48px; align-items: center;
+            grid-template-columns: 1fr auto; gap: 5px; padding: 7px 12px 8px;
+            color: #ecf7ff; font-size: 14px; font-weight: 800; line-height: 1.15;
+            background: linear-gradient(105deg, var(--tint), #14223b); border: 1px solid #384d69;
+            border-left: 3px solid var(--power); border-radius: 7px; font-variant-numeric: tabular-nums;
+            touch-action: manipulation;
+        }
+        #typing-shield { --power: #82ceff; --tint: #173b63; }
+        .typing-skill strong { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+        .typing-skill svg { width: 22px; height: 22px; flex-shrink: 0; }
+        .typing-skill small { font-size: 12px; color: #cddcf3; }
+        .typing-skill-track { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #040c1b; overflow: hidden; }
+        .typing-skill-track i { display: block; height: 100%; background: var(--power); transform-origin: left; }
+        .typing-skill[data-state="ready"]:enabled {
+            background: var(--power); color: #071529; border-color: #ebffff;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--power) 32%, transparent); cursor: pointer;
+        }
+        .typing-skill[data-state="ready"]:enabled small { color: inherit; }
+        .typing-skill[data-state="ready"]:enabled .typing-skill-track i { background: var(--tint); }
+        .typing-skill:enabled:active { transform: scale(.98); }
+        .typing-skill[data-state="active"] { background: var(--tint); color: #fff; border-color: var(--power); }
+        .typing-skill[data-state="used"] { opacity: .6; }
+        .ib-phrase-play #quiz-question-card {
+            border: none; min-height: 0; margin: 0; padding: 6px var(--edge); background: none; box-shadow: none;
+        }
+        .ib-phrase-play #question-text { color: #f1f6ff; font-size: clamp(17px, min(3.8vw, 3dvh), 26px); line-height: 1.4; text-wrap: balance; }
+        .ib-phrase-play #typing-container { padding: 2px var(--edge) 12px; container-type: inline-size; }
+        .ib-phrase-input, .ib-phrase-play .ib-typing-label {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+            overflow: hidden; white-space: nowrap; opacity: 0; pointer-events: none;
+        }
+        .ib-phrase-play #typing-display {
+            padding: 7px 8px 9px; min-height: 50px; gap: 5px clamp(9px, 1.35cqw, 16px); justify-content: center;
+            background: #101d33; color: #c8d7f2; border: 1px solid #465f84; border-radius: 8px; cursor: text;
+        }
+        .ib-phrase-play #typing-display > div { flex-wrap: wrap; max-width: 100%; gap: clamp(2px, .32cqw, 4px); }
+        .ib-phrase-play #typing-container:focus-within #typing-display { border-color: #57cec9; box-shadow: inset 0 -2px 0 #37ebff1a; }
+        .ib-phrase-play #typing-display span {
+            padding: 0; width: clamp(13px, 3.7vw, 22px); width: clamp(13px, calc(77cqw / var(--tb-slots)), 22px);
+            height: 1.45em; border-bottom-width: 2px; font: 800 clamp(16px, 3.15cqw, 24px)/1.35 Consolas, monospace;
+        }
+        .ib-phrase-play #typing-display .tb-symbol { border: 0; color: #b8cce4; }
+        #typing-display .border-gray-300 { border-color: #7390b0; }
+        #typing-display .text-gray-400 { color: #afc2dc; }
+        #typing-display .text-indigo-600 { color: var(--cyan); border-color: #339d9f; }
+        #typing-display .tb-cursor { background: #ffdb521a; border-color: var(--gold); border-radius: 3px 3px 0 0; }
+        #typing-display.no-hint-mode .tb-cursor { background: transparent; box-shadow: inset 2px 0 var(--gold); }
+        #typing-display :is(.text-red-500, .text-red-400) { color: #ffadb4; }
+        #typing-display .bg-red-50 { background: #692639; border-color: #ff7764; }
+        #typing-keyboard .ib-keyboard { padding: 0; margin: 6px 0 0; background: none; border: 0; }
+        #typing-keyboard .ib-key-label { color: #94accb; font-weight: 700; letter-spacing: .04em; }
+        #typing-keyboard .ib-key-row { height: clamp(19px, min(4.8vw, 3.65dvh), 34px); }
+        #typing-keyboard .ib-key:not([data-state]) {
+            border-color: #354867; border-bottom: 3px solid #13213a; border-radius: 5px;
+            background: linear-gradient(#293d5a, #20334c); color: #edf6ff;
+        }
+        #typing-keyboard .ib-key[data-state] { translate: 0 1px; box-shadow: 0 0 10px #72ffda33; }
+        #typing-keyboard .ib-key:is([data-key="F"], [data-key="J"]):not([data-state]) { box-shadow: inset 0 -2px #7293bb; }
+        #typing-keyboard .ib-key:is([data-key="1"], [data-key="2"]):not([data-state]) { color: #91ceff; border-top-color: #78baff; }
+        #typing-keyboard .ib-key[data-key="1"]:not([data-state]) { color: #68ffc6; border-top-color: #68ffc6; }
+        .ib-phrase-play #feedback-message { height: auto; min-height: 0; margin: 0; font-size: 14px; }
+        .ib-phrase-play #feedback-message:not(:empty) { padding: 5px; }
+        .ib-phrase-play #feedback-message > span { background: transparent; color: #ff9c95; box-shadow: none; }
+        #perfect-status[data-effect="guard"] { color: #9fe9ff; }
+        #perfect-status[data-effect="enemy"] { color: #ffaba0; }
+        .ib-phrase-play:has(.ib-fight[data-outcome]) #typing-keyboard { display: none; }
+        .ib-phrase-play:has(.ib-fight[data-outcome="won"]) #feedback-message > span { color: var(--gold); }
+        .ib-phrase-play #feedback-message .font-mono { color: #deedff; white-space: nowrap; }
+        .ib-phrase-play #auto-next-msg { color: #c1d4f1; height: auto; margin: 2px 0; }
+        .ib-phrase-play #quiz-next-actions { padding: 0 14px 16px; margin-top: 8px; }
+        .ib-phrase-play #quiz-next-actions button { background: var(--gold); color: var(--ink); border-radius: 8px; padding: 9px 28px; }
+        .ib-phrase-play #quiz-next-actions:not(:has(button:not(.hidden))) { display: none; }
+
+        /* End of the typing run, independent of multiple-choice results */
+        #quiz-result.ib-result { padding-bottom: 22px; max-width: 780px; }
+        #quiz-result.ib-result #result-emoji { display: none; }
+        #quiz-result.ib-result #result-title {
+            color: var(--gold); font: italic 950 clamp(18px, 3.2vw, 32px)/1.3 var(--display);
+            margin: 0 0 14px; height: clamp(116px, min(25vw, 23dvh), 202px); text-shadow: 2px 3px #8b3415, 3px 5px #151426;
+        }
+        #quiz-result.ib-result[data-outcome="lost"] #result-title { color: #ff856f; }
+        #quiz-result.ib-result > div:not(#result-emoji) { margin: 0 4% 10px; }
+        #quiz-result.ib-result .ib-result-metrics { margin: 0; gap: 10px; }
+        #quiz-result.ib-result :is(.ib-result-metrics > div, #quiz-average, #typing-award) {
+            border: 1px solid #344764; background: #12213b; border-radius: 9px; box-shadow: none; padding: 12px;
+        }
+        #quiz-result.ib-result #quiz-average { max-width: none; }
+        #quiz-result.ib-result :is(dt, #quiz-average p:first-child, #typing-award p:first-child) { font-size: 13px; color: #b8ceea; margin: 0; }
+        #quiz-result.ib-result :is(dd, #average-time) { font: 800 clamp(22px, 4vw, 34px)/1.2 Consolas, monospace; color: var(--cyan); }
+        #quiz-result.ib-result :is(#quiz-average span:last-child, #typing-award-title) { color: var(--gold); font-size: 18px; }
+        #quiz-result.ib-result #typing-award-detail { color: #d3e0f6; }
+        #quiz-result.ib-result > button { width: min(80%, 340px); }
+        @media (min-width: 651px) and (max-width: 830px) {
+            .ib-phrase-play .typing-skill { padding-inline: 6px; font-size: 12px; }
+            .typing-skill kbd { display: none; }
+            .typing-skill small { font-size: 11px; }
+        }
+        @media (max-width: 650px) {
+            .tb-pregame { padding: 7px 10px 12px; }
+            .tb-cover, #quiz-result.ib-result #result-title { background-size: 111% auto; height: 36vw; }
+            .tb-logo { font-size: 10cqw; text-shadow: 1px 2px #122543, 2px 3px #1197b8; }
+            .tb-logo b { text-shadow: 1px 2px #381120, 2px 3px #ec5429; }
+            .tb-hints label { display: flex; flex-direction: column; font-size: clamp(10px, 2.8vw, 13px); }
+            .tb-guide, .tb-skill-intro { font-size: 12px; }
+            .tb-guide { flex-direction: column; text-align: left; width: fit-content; margin-inline: auto; }
+            .tb-guide > span { gap: 5px; }
+            .tb-guide b { flex-shrink: 0; }
+            .tb-guide svg { width: 26px; height: 26px; }
+            .tb-guide kbd { display: none; }
+            .tb-extra { gap: 10px; padding-inline: 6px; }
+            #quiz-play.ib-phrase-play > .app-return-row { padding: 4px 6px; gap: 5px; }
+            .tb-wordmark { font-size: clamp(12px, 3.7vw, 18px); }
+            #app-shell .ib-phrase-play #quiz-exit, #typing-sound { padding-inline: 6px; font-size: 11px; }
+            #battle-ui .ib-fight-hud { padding: 6px; gap: 5px; }
+            .tb-side { gap: 4px; }
+            .tb-side-text { flex-direction: column; gap: 1px; }
+            .ib-foe .tb-side-text { flex-direction: column; align-items: end; }
+            .tb-side b small { display: none; }
+            .tb-portrait { width: clamp(31px, 10vw, 54px); height: 39px; }
+            #battle-ui .ib-round { font-size: 9px; }
+            #battle-ui .ib-round::before { font-size: 23px; }
+            #typing-battle-message:not(.hidden) { justify-content: center; font-size: 12px; gap: 2px; flex-direction: column; padding-block: 4px; }
+            #perfect-status { font-size: 11px; }
+            .ib-phrase-play #quiz-status-row { padding-block: 6px 3px; }
+            .ib-phrase-play .tb-clock { min-width: 4em; }
+            .ib-phrase-play .typing-skill { grid-template-columns: 1fr; padding: 4px 2px; font-size: clamp(10px, 3vw, 12px); gap: 2px; }
+            .typing-skill strong { gap: 3px; justify-content: center; }
+            .typing-skill svg { width: 16px; height: 16px; }
+            .typing-skill small { font-size: 10px; }
+            .typing-skill kbd { display: none; }
+            .ib-phrase-play #typing-display { min-height: 41px; }
+            #typing-keyboard .ib-key-row { height: clamp(17px, 2.8dvh, 25px); }
+            #quiz-result.ib-result #result-title { font-size: 4.2vw; }
+        }
+        @media (max-height: 800px) and (min-width: 651px) {
+            #battle-ui .ib-fight-stage { --stage-height: clamp(122px, 50dvh - 144px, 240px); }
+            .ib-phrase-play #quiz-status-row { padding-block: 5px 2px; }
+            .ib-phrase-play #quiz-question-card { padding-block: 3px; }
+            #typing-keyboard .ib-key-row { height: clamp(16px, 3.3dvh, 26px); }
+            #typing-keyboard .ib-key-label { min-height: 17px; }
+        }
+        @media (max-height: 680px) and (max-width: 650px) {
+            #battle-ui .ib-fight-stage { --stage-height: clamp(95px, 18dvh, 129px); }
+            .ib-phrase-play #quiz-question-card { padding-block: 3px; }
+            .ib-phrase-play #question-text { font-size: 15px; }
+            .ib-phrase-play #typing-container { padding-bottom: 5px; }
+            .ib-phrase-play #typing-display { padding: 3px 4px 5px; min-height: 35px; gap: 3px 7px; }
+            .ib-phrase-play #typing-display span { font-size: 15px; height: 1.35em; }
+            #typing-keyboard .ib-key-label { min-height: 16px; margin-bottom: 2px; }
+            #typing-keyboard .ib-keyboard { margin-top: 3px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #battle-ui :is(.tb-embers, .tb-embers i) { display: none; }
+            #battle-ui .ib-callout, #battle-ui.typing-protected .ib-player::before, #typing-display .shake { animation: none; }
+            #battle-ui .ib-meter .tb-drain { transition: none; }
+        }
         .pb-stage-panel { display: contents; }
         @media (min-width: 620px) {
             #wh-answers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -348,43 +651,311 @@
             100% { transform: translate(-50%, -50px) scale(1.5); opacity: 0; }
         }
 
-        /* --------------------------------------
-           新：ワード・スナイパー用
-           -------------------------------------- */
-        .shoot-target {
-            position: absolute;
-            transition: transform 0.1s linear;
-            cursor: crosshair;
+        /* Word Sniper */
+        #view-shoot {
+            --sn-ink: #071420; --sn-mint: #65fff2; --sn-gold: #ffcc42;
+            --sn-type: Impact, "Arial Narrow", "Arial Black", sans-serif;
         }
-        .shoot-target:hover .enemy-icon {
-            filter: drop-shadow(0 0 8px red);
-            transform: scale(1.1);
+        #app-shell #shoot-setup, #shoot-result {
+            width: 100%; margin: 0 auto 16px; padding: 0; max-width: 940px;
+            color: white; border: 1px solid #314b59; background: var(--sn-ink);
+            text-align: center; border-radius: 14px; overflow: clip; flex-shrink: 0;
+            box-shadow: 0 16px 28px #051a3024;
         }
-        .word-label {
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        .sn-poster {
+            position: relative; isolation: isolate; container-type: inline-size; overflow: hidden;
+            height: clamp(175px, min(42vw, 40dvh), 380px);
+            background: linear-gradient(105deg, #04172510 20%, #05283c40 45%, #041929de 82%), var(--sn-world) center 46% / cover;
         }
-        .bullet-anim {
-            position: absolute;
-            font-size: 24px;
-            z-index: 50;
-            pointer-events: none;
-            animation: spin 0.3s linear infinite;
+        .sn-poster::after {
+            position: absolute; inset: 0; z-index: -1; content: ""; background:
+                linear-gradient(transparent 80%, #071420), repeating-linear-gradient(118deg, #07142015 0 2px, transparent 2px 6px);
+            clip-path: polygon(60% 0,100% 0,100% 100%,0 100%,0 85%,43% 85%);
         }
-        @keyframes spin {
-            100% { transform: rotate(360deg); }
+        .sn-portrait {
+            position: absolute; z-index: -1; left: -1%; top: 0; width: 55%; height: 100%;
+            background: var(--sn-pilot) center 12% / 100% auto no-repeat; filter: drop-shadow(0 0 16px #172e4c4a);
         }
-        @keyframes flashShootDamage {
-            0% { box-shadow: inset 0 0 0 rgba(239,68,68,0); }
-            50% { box-shadow: inset 0 0 40px 10px rgba(239,68,68,0.6); }
-            100% { box-shadow: inset 0 0 0 rgba(239,68,68,0); }
+        #app-shell #view-shoot .sn-poster h2 {
+            width: 50%; height: 100%; margin-left: 48%; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 14px; color: white; letter-spacing: .12em;
+            font: 800 clamp(11px,1.9cqw,18px) "Yu Gothic", sans-serif;
         }
-        .shoot-damage-flash { animation: flashShootDamage 0.4s ease-out; }
-        
-        .anim-shoot-attack { animation: shootAttackMove 0.2s ease-out; }
-        @keyframes shootAttackMove {
-            0% { transform: translateX(-50%) scaleX(-1); }
-            50% { transform: translateX(calc(-50% - 30px)) scaleX(-1) rotate(-20deg); }
-            100% { transform: translateX(-50%) scaleX(-1); }
+        .sn-poster h2 span {
+            transform: skew(-11deg); font: 900 min(12cqw,13dvh)/.92 var(--sn-type);
+            letter-spacing: .01em; text-shadow: 3px 4px 0 #0c2134, 0 8px 14px #020d18a6;
+        }
+        .sn-poster h2 b { color: var(--sn-gold); }
+        .sn-brief { padding: clamp(14px,2vw,24px); }
+        .sn-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px 16px; font-size: 14px; }
+        .sn-steps > div { border-left: 2px solid #315669; padding-left: 14px; text-align: left; }
+        .sn-steps b { font: italic 19px/1 var(--sn-type); color: var(--sn-mint); margin-right: 8px; }
+        .sn-steps p, .sn-keys { font-size: 12px; color: #b8d0de; margin: 6px 0 0; line-height: 1.6; }
+        .sn-primary {
+            display: flex; gap: 18px; align-items: center; justify-content: center; margin: 22px auto 10px;
+            width: min(96%, 400px); min-height: 52px; font-size: 19px; letter-spacing: .08em; font-weight: 900;
+            transform: skew(-8deg); border-radius: 5px; box-shadow: 0 4px #b05f16;
+            background: linear-gradient(105deg, #ffb328, #ffe578 65%, #ffba28); color: var(--sn-ink);
+        }
+        .sn-primary:hover { filter: brightness(1.1); }
+        #shoot-result .sn-steps > div { text-align: center; padding: 0; border: none; }
+        #shoot-result dd { color: var(--sn-mint); font: 800 28px/1.4 Consolas, monospace; }
+        #sn-review { margin-top: 14px; color: #fff; font-size: 19px; font-weight: 800; }
+        .sn-back { margin-top: 8px; font-size: 14px; color: #bddcec; text-decoration: underline; }
+        body:has(#view-shoot:not(.hidden) #shoot-play:not(.hidden)) { background: #04101d; }
+        #app-shell #main-panel:has(#view-shoot:not(.hidden) #shoot-play:not(.hidden)) { border-radius: 10px; }
+        #shoot-play { background: var(--sn-ink); color: white; overflow: hidden; border-radius: 10px; }
+        .sn-hud {
+            display: flex; gap: clamp(14px, 3vw, 46px); align-items: center; padding: 7px 12px;
+            background: linear-gradient(110deg, #15394c, #091c2c 44%, #061420); font-variant-numeric: tabular-nums;
+        }
+        .sn-hud .app-return-row { margin-left: auto; }
+        .sn-hud button:not(.app-return-button) {
+            color: #dcf6ff; border: 1px solid #456074; border-radius: 7px; min-height: 37px;
+            padding: 0 12px; font-size: 12px; font-weight: 700; background: #112638;
+        }
+        #app-shell #shoot-play .app-return-button { min-height: 37px; }
+        .sn-life { width: min(28%,310px); color: var(--sn-mint); font: bold 14px Consolas, monospace; }
+        .sn-life > div, .sn-cell { height: 8px; margin-top: 4px; overflow: hidden; background: #040b13; transform: skew(-14deg); }
+        .sn-life i, .sn-cell i, #sn-timer {
+            display: block; width: 100%; height: 100%; transform-origin: left; background: var(--sn-mint);
+        }
+        .sn-life i { transition: transform .18s; }
+        #shoot-play[data-critical="true"] .sn-life i { background: #ff525f; }
+        .sn-stat { text-align: center; line-height: 1; }
+        .sn-stat small { display: block; font: 700 10px/1.25 Arial, sans-serif; color: #a4c9df; letter-spacing: .08em; }
+        .sn-stat b { font: 800 21px/1.15 Consolas, monospace; color: var(--sn-gold); }
+        #shoot-prompt { padding: 8px 16px 11px; text-align: center; background: #0b1b2b; font-weight: 800; }
+        #shoot-ja { color: #c2d9e9; font-size: clamp(13px, 2dvh, 17px); }
+        #shoot-en { font: 800 clamp(20px, min(3.7vw,4dvh),36px)/1.35 "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; text-wrap: balance; }
+        #sn-gap { padding: 0 .6em; display: inline-block; line-height: 1.2; background: #ffca321a; border-bottom: 3px solid; color: var(--sn-gold); }
+        #shoot-play[data-verdict="win"] #sn-gap { color: var(--sn-mint); background: #4affda12; }
+        .sn-line {
+            background: #17394d; position: relative; display: flex; align-items: center; justify-content: space-between;
+            gap: 4px; min-height: 34px; padding: 4px 14px 7px; font-weight: 800; font-size: 13px; text-align: center;
+        }
+        .sn-line b { color: var(--sn-mint); font: bold 14px/1.2 Consolas, monospace; white-space: nowrap; }
+        #sn-time { color: white; min-width: 60px; text-align: right; }
+        #sn-timer { position: absolute; bottom: 0; left: 0; height: 3px; }
+        #shoot-play[data-warning="true"] .sn-line { background: #ab243a; }
+        #shoot-play[data-warning="true"] .sn-line b { color: white; }
+        #shoot-play[data-warning="true"] #sn-timer { background: #ffac69; }
+        #shoot-play[data-verdict="win"] .sn-line { background: #10645f; }
+        #shoot-play[data-verdict="miss"] .sn-line { background: #862b47; }
+        #shoot-play[data-boss="true"] #sn-wave { color: #ffcc60; }
+        #shoot-area {
+            flex: 1; min-height: 0; container-type: size; isolation: isolate; position: relative; overflow: hidden;
+            touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair;
+        }
+        #sn-sky {
+            position: absolute; inset: -1%; background:
+                linear-gradient(#041c331a 0%, transparent 50%, #091c3075 100%), var(--sn-world) center 55% / cover;
+            transition: transform .22s ease-out;
+        }
+        #shoot-play[data-firing="true"] #sn-sky { transform: scale(1.035); }
+        #sn-field { position: absolute; inset: 1% 2% 36%; z-index: 2; }
+        .sn-drone {
+            position: absolute; display: flex; align-items: center; flex-direction: column; justify-content: center;
+            left: 0; top: 0; color: white; cursor: crosshair; will-change: transform;
+            touch-action: none; background: none; border: 0; padding: 0;
+        }
+        @keyframes sn-arrive { from { scale: .72; translate: 0 -12%; } }
+        .sn-unit {
+            display: block; width: 100%; min-height: 0; height: min(17cqh, 23cqw, 132px); background: center / contain no-repeat;
+            filter: drop-shadow(0 6px 4px #0313297a); pointer-events: none; animation: sn-arrive .14s ease-out;
+        }
+        .sn-drone[data-model="orb"] .sn-unit { background-image: var(--sn-orb); }
+        .sn-drone[data-model="shell"] .sn-unit { background-image: var(--sn-shell); }
+        .sn-drone[data-model="wing"] .sn-unit { background-image: var(--sn-wing); }
+        .sn-drone[data-model="titan"] .sn-unit { background-image: var(--sn-titan); height: min(24cqh, 28cqw, 198px); }
+        #shoot-play[data-warning="true"] .sn-unit {
+            filter: drop-shadow(0 0 7px #ff1335);
+            animation: sn-charge .6s ease-in-out infinite alternate;
+        }
+        @keyframes sn-charge { to { scale: 1.08; } }
+        .sn-label {
+            display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 7px; padding: 3px 10px;
+            background: #061524f5; font: 750 clamp(16px,2.4cqw,24px)/1.3 "Segoe UI", sans-serif;
+            border: 1px solid #c1efff; border-radius: 6px; max-width: 100%; min-width: min(63%,98px);
+            box-shadow: 0 3px 7px #00122273; position: relative; overflow-wrap: anywhere;
+        }
+        .sn-label kbd { border: 1px solid #9aaec6a6; color: #cce7fa; font: bold 12px/1.3 monospace; border-radius: 3px; padding: 0 4px; }
+        .sn-label[data-long="true"] { font-size: clamp(12px, min(2cqw, 3.35cqh), 22px); padding-inline: 4px; gap: 4px; }
+        .sn-label i { position: absolute; bottom: -3px; inset-inline: 4%; height: 4px; background: #ff6354; transform-origin: left; border-radius: 2px; }
+        .sn-drone[data-locked="true"] .sn-label, .sn-drone:focus-visible .sn-label {
+            background: #003339; border-color: var(--sn-mint); box-shadow: 0 0 0 2px var(--sn-mint);
+        }
+        .sn-drone[data-down="true"] { opacity: 0; pointer-events: none; transition: opacity .09s; }
+        .sn-drone[data-answer="true"] .sn-label { color: #061420; background: var(--sn-gold); border-color: white; }
+        .sn-drone[data-answer="true"] kbd { display: none; }
+        .sn-drone[data-answer="true"] .sn-unit { opacity: .2; }
+        #sn-pilot {
+            position: absolute; z-index: 1; left: -3%; bottom: -8%; width: min(47cqh, 54cqw);
+            aspect-ratio: 1; background: var(--sn-pilot) center / contain no-repeat;
+            filter: drop-shadow(4px 8px 9px #030b1d80); pointer-events: none;
+        }
+        #sn-pilot::before { content: ""; position: absolute; inset: 0; background: var(--sn-cast) center / contain no-repeat; opacity: 0; }
+        #shoot-play[data-firing="true"] #sn-pilot { background-image: none; bottom: -3%; }
+        #shoot-play[data-firing="true"] #sn-pilot::before { opacity: 1; }
+        #shoot-play[data-firing="true"] #sn-pilot::after {
+            content: ""; position: absolute; top: 24%; left: 91%; translate: -50% -50%;
+            width: 29%; aspect-ratio: 1; background: radial-gradient(white 4%, #58feff 14%, #21fcfc66 34%, transparent 68%);
+            animation: sn-glow .125s ease-out infinite;
+        }
+        @keyframes sn-glow { from { scale: .4; } }
+        #shoot-play[data-burst="true"] #sn-pilot::after { filter: hue-rotate(-133deg); }
+        #sn-wall {
+            position: absolute; inset: 77% 0 0; z-index: 0; pointer-events: none; transition: translate .13s ease-out;
+            background: repeating-linear-gradient(97deg, transparent 0 15%, #020b15 15.1% 15.4%, #536779 15.45% 15.6%),
+                linear-gradient(#2e4758 0 5%, #192936 5% 9%, #07182b 10%, #264454 12% 16%, #122435 26%, #07121f 100%);
+            box-shadow: 0 -4px #9ed9e5, 0 -8px 25px #66f7ff7a;
+        }
+        #sn-wall::after {
+            content: ""; position: absolute; inset: 14% 0 auto; height: 5px; opacity: .62;
+            background: repeating-linear-gradient(-45deg, #ffc449 0 12px, #0e1927 12px 24px);
+        }
+        #shoot-play[data-firing="true"] #sn-wall { translate: 0 37%; }
+        .sn-dock {
+            position: absolute; inset: auto 2% 3%; z-index: 6; display: flex; justify-content: flex-end;
+            align-items: center; gap: 2cqw; pointer-events: none;
+        }
+        #sn-recap {
+            max-width: 35%; padding: 6px 12px; background: #041324e8; border-left: 3px solid var(--sn-mint);
+            color: #f0f6ff; font: 600 clamp(13px, 1.35cqw, 19px)/1.25 "Segoe UI", sans-serif;
+            overflow-wrap: anywhere; border-radius: 3px;
+        }
+        #sn-recap header { display: flex; gap: 10px; align-items: center; color: var(--sn-gold); font-size: .9em; }
+        #sn-combo { color: var(--sn-mint); font: italic 1.08em var(--sn-type); letter-spacing: .05em; transform-origin: left; }
+        #sn-last-word { color: var(--sn-mint); font-weight: 900; }
+        #sn-recap[data-miss="true"] { border-color: var(--sn-gold); }
+        #sn-recap[data-miss="true"] :is(#sn-last-word,#sn-combo) { color: var(--sn-gold); }
+        .sn-battery { width: min(34%, 300px); border-radius: 5px; padding: 7px 12px; font-size: 13px; background: #061527d9; color: var(--sn-mint); }
+        .sn-cell { height: 9px; position: relative; }
+        .sn-cell::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg,#071420 0 2px,transparent 2px calc(100% / 12)); }
+        #shoot-play[data-firing="true"] .sn-battery { color: var(--sn-gold); }
+        #sn-burst {
+            display: grid; align-content: center; gap: 2px; background: #0a1c30; color: #e5f2fc;
+            min-width: clamp(96px, 15cqw, 174px); min-height: 58px; padding: 4px; border-radius: 6px;
+            transform: skew(-7deg); box-shadow: inset 0 0 0 2px #7590a9; pointer-events: auto;
+        }
+        #sn-burst strong { font: 900 23px/1 var(--sn-type); letter-spacing: .08em; }
+        #sn-burst span { font-size: 12px; font-weight: 800; }
+        #sn-burst:enabled, #shoot-play[data-burst="true"] #sn-burst {
+            color: #141524; box-shadow: 0 0 18px #ffd454aa; background: linear-gradient(100deg,#ffac2a,#ffdf57);
+        }
+        #sn-burst:enabled { animation: sn-ready 1s ease-in-out alternate infinite; }
+        @keyframes sn-ready { to { box-shadow: 0 0 21px 4px #ffd454b3, inset 0 0 0 3px #fff2ad; } }
+        #sn-callout {
+            position: absolute; z-index: 5; pointer-events: none; opacity: 0; left: 53%; bottom: 21%;
+            transform: skew(-13deg); color: var(--sn-gold); font: 900 clamp(22px, min(8cqw, 9cqh), 72px)/1 var(--sn-type);
+            letter-spacing: .04em; text-shadow: 2px 3px 0 #0a1023, 3px 4px 8px #0a102391;
+            padding: .09em 1.15em .15em; white-space: nowrap;
+            background: linear-gradient(90deg, transparent, #071323eb 22% 78%, transparent);
+        }
+        #sn-callout::before, #sn-callout::after {
+            content: ""; position: absolute; height: 3px; width: 94%; right: 0; top: 0;
+            background: linear-gradient(90deg, var(--sn-gold), #fff6d2, transparent);
+        }
+        #sn-callout::after { inset: auto auto 0 0; rotate: 180deg; }
+        #sn-aim, .sn-beam, #sn-guard, #sn-flash { position: absolute; z-index: 4; opacity: 0; pointer-events: none; }
+        #sn-guard {
+            translate: -50% -50%; width: min(55cqh,60cqw); aspect-ratio: 1; border: 3px solid #96ffff;
+            border-radius: 50%; box-shadow: inset 0 0 28px 6px #00f7ffcf, 0 0 12px #00e3ff;
+            background: radial-gradient(transparent 45%, #7af4ff8f);
+        }
+        #sn-aim {
+            width: clamp(48px, 9cqw, 100px); aspect-ratio: 1; translate: -50% -50%;
+            border-radius: 50%; border: 2px solid #b6fff7; box-shadow: 0 0 0 1px #153452, inset 0 0 6px #00e7ff;
+            background: radial-gradient(circle, white 3%, #16e8ff 4%, transparent 8%);
+        }
+        #sn-aim::before, #sn-aim::after {
+            content: ""; position: absolute; height: 2px; width: 124%; left: -12%; top: calc(50% - 1px);
+            background: linear-gradient(90deg, white 22%,transparent 22% 78%,white 78%); filter: drop-shadow(0 1px 1px #064069);
+        }
+        #sn-aim::after { rotate: 90deg; }
+        #shoot-play[data-firing="true"] #sn-aim { opacity: 1; }
+        .sn-beam { height: 5px; transform-origin: left; background: white; box-shadow: 0 0 5px 3px currentColor, 0 0 20px 4px currentColor; }
+        #sn-flash { inset: 0; box-shadow: inset 0 0 65px 8px currentColor; }
+        #shoot-play[data-warning="true"] #shoot-area::before,
+        #shoot-play[data-burst="true"] #shoot-area::after {
+            content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            box-shadow: inset 0 0 70px 8px #ff002ba6; border: 3px solid #ff3358;
+        }
+        #shoot-play[data-burst="true"] #shoot-area::after { box-shadow: inset 0 0 44px #ffab408f; border-color: #ffe16b; }
+        #shoot-play[data-warning="true"] #shoot-area::after { display: none; }
+        .sn-explosion {
+            position: absolute; z-index: 5; width: clamp(72px, 15cqw, 205px); aspect-ratio: 1; translate: -50% -50%;
+            pointer-events: none; background: radial-gradient(circle, #fff 5%, #fffec5 16%, #ffbf3f 28%, #ff5a16ac 43%, transparent 68%);
+        }
+        .sn-explosion::before, .sn-explosion::after { content:""; position:absolute; inset: 5%; border-radius: 50%; border: 3px solid #fff6c5; }
+        .sn-explosion::after { inset: -10%; background: repeating-conic-gradient(#fff6ad 0 2deg,transparent 2deg 26deg); mask-image: radial-gradient(transparent 25%, black 28%, transparent 69%); border: 0; }
+        #sn-paused:not([hidden]) {
+            position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: #041021df; backdrop-filter: blur(5px); padding: 20px; font-size: 18px;
+        }
+        #sn-paused strong { font-size: 28px; }
+        #sn-paused > button:last-child { margin-top: 18px; font-size: 14px; }
+        #shoot-play[data-paused="true"] .sn-unit { animation-play-state: paused; }
+        @container (max-width: 720px) {
+            .sn-label { gap: 0; padding: 4px; min-width: 75%; font-size: clamp(14px, 4cqw, 19px); }
+            .sn-label kbd { display: none; }
+            .sn-label[data-long="true"] { font-size: clamp(11px, 3.25cqw, 16px); }
+            .sn-dock { gap: 4px; }
+            .sn-battery { width: 33%; font-size: 11px; padding: 5px; }
+            #sn-burst { min-height: 48px; min-width: clamp(72px, 22cqw, 100px); }
+            #sn-burst strong { font-size: 18px; }
+            #sn-burst span { font-size: 10px; }
+            #sn-pilot { left: -8%; bottom: -2%; }
+            #shoot-play[data-firing="true"] #sn-pilot { bottom: 0; }
+            #sn-field { bottom: 34%; }
+        }
+        @container (max-width: 880px) and (min-height: 370px) {
+            #sn-recap { position: absolute; right: 0; bottom: calc(100% + 6px); max-width: 57%; padding: 5px 8px; }
+        }
+        @container (max-height: 330px) {
+            #sn-field { bottom: 28%; }
+            .sn-unit { height: 16cqh; }
+            .sn-label { padding: 1px 4px; font-size: 13px; }
+            .sn-label[data-long="true"] { font-size: clamp(11px, 2cqw, 12px); padding-inline: 2px; gap: 2px; }
+            .sn-label[data-long="true"] kbd { padding-inline: 2px; }
+            .sn-dock { bottom: 2%; }
+            #sn-recap { max-width: 38%; padding: 3px 7px; font-size: 12px; }
+            #sn-burst { min-height: 40px; }
+            .sn-battery { padding: 4px; }
+        }
+        @media (max-width: 720px) {
+            #shoot-setup .sn-steps { grid-template-columns: 1fr; }
+            .sn-steps p { margin-top: 2px; }
+            .sn-poster { height: 49vw; }
+            .sn-portrait { width: 62%; left: -7%; }
+            .sn-keys { display: none; }
+            .sn-hud { gap: 8px; padding: 5px 6px; }
+            .sn-hud .app-return-row { gap: 4px; }
+            #app-shell #shoot-play .sn-hud button { font-size: 11px; min-width: 30px; min-height: 34px; padding-inline: 6px; }
+            .sn-life { width: auto; flex: 1; min-width: 40px; font-size: 12px; }
+            .sn-stat b { font-size: 16px; }
+            .sn-stat small { font-size: 9px; }
+            #shoot-prompt { padding: 6px 9px 9px; }
+            #shoot-en { font-size: clamp(17px, 5vw, 22px); }
+            .sn-line { padding-inline: 6px; font-size: 11px; }
+            .sn-line b { font-size: 11px; }
+            #sn-time { min-width: 38px; }
+        }
+        @media (max-width: 400px) {
+            .sn-hud { gap: 5px; }
+            #app-shell #shoot-play .sn-hud button { padding-inline: 4px; font-size: 10px; }
+        }
+        @media (max-height: 530px) {
+            .sn-hud { padding-block: 3px; }
+            #shoot-prompt { padding: 2px 5px 4px; }
+            #shoot-en { font-size: 17px; }
+            .sn-line { min-height: 24px; padding-block: 2px 5px; }
+            #shoot-play { min-height: 346px; }
+            #main-panel:has(#shoot-play:not(.hidden)) { overflow-y: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sn-unit, #sn-burst:enabled, #shoot-play[data-firing="true"] #sn-pilot::after, #shoot-play[data-warning="true"] .sn-unit { animation: none; }
+            #sn-sky, #sn-wall, .sn-life i { transition: none; }
         }
 
         /* --------------------------------------
@@ -481,36 +1052,63 @@
                 <section id="view-passive" class="hidden" aria-label="受動態カードバトル" tabindex="-1"></section>
             </section>
             <div id="view-quiz" class="hidden fade-in text-center pb-10">
+                <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+                    <symbol id="tb-core-icon" viewBox="0 0 32 32">
+                        <path d="M16 1 29 8v16l-13 7L3 24V8Z" fill="#0a4b4c" stroke="#91ffdf" stroke-width="1.6"/>
+                        <path d="M16 3 27 9 16 15 5 9Z" fill="#8effca"/>
+                        <path d="M5 9 16 15v14L5 23Z" fill="#13cc94"/>
+                        <path d="M27 9 16 15v14l11-6Z" fill="#09806e"/>
+                        <path d="m16 7 8 4v10l-8 4-8-4V11Z" fill="#095555"/>
+                        <path d="M14 10h4v4h4v4h-4v4h-4v-4h-4v-4h4Z" fill="#e0fff4"/>
+                    </symbol>
+                    <symbol id="tb-mirage-icon" viewBox="0 0 32 32">
+                        <path d="M1 7 8 10 11 23 4 17 8 18 2 13 7 14ZM31 7 24 10 21 23 28 17 24 18 30 13 25 14Z" fill="#98f4ff"/>
+                        <path d="M16 2 26 7 24 20 16 30 8 20 6 7Z" fill="#102654" stroke="#b8efff" stroke-width="1.6"/>
+                        <path d="M16 5 23 9 21 19 16 26 11 19 9 9Z" fill="#4a9ffc"/>
+                        <path d="M16 5 23 9 21 19 16 26Z" fill="#354bca"/>
+                        <path d="M16 7 18 13 22 15 18 17 16 23 14 17 10 15 14 13Z" fill="#f3ffff"/>
+                    </symbol>
+                </svg>
                 
                 <!-- クイズ設定画面 -->
                 <div id="quiz-setup">
-                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800">タイピングバトル</h2>
-                    <button type="button" id="quiz-start-typing" class="app-primary-button" onclick="startQuiz('typing')">
-                        <i class="fas fa-play mr-2" aria-hidden="true"></i>ゲーム開始
-                    </button>
-                    <p class="mt-3 text-sm text-gray-600 leading-relaxed">
-                        正しく打つとゲージがたまり、光ったボタンをタップして各1回使えます。<br>
-                        <b>① 体力回復</b>　HP＋30　／　<b>② 無敵モード</b>　20文字正解するまでダメージなし
-                    </p>
-                    <div class="mt-4 p-3 bg-white rounded-xl border border-gray-200">
-                        <h3 class="font-bold text-gray-700 mb-3 text-sm">タイピングモードのヒント設定</h3>
-                        <div class="flex flex-col gap-2 text-left px-4">
-                            <label class="flex items-center space-x-2 text-sm text-gray-600 cursor-pointer">
-                                <input type="radio" name="hint-level" value="none" class="form-radio text-orange-500">
-                                <span>ヒントなし (完全空欄)</span>
-                            </label>
-                            <label class="flex items-center space-x-2 text-sm text-gray-600 cursor-pointer">
-                                <input type="radio" name="hint-level" value="length" class="form-radio text-orange-500" checked="">
-                                <span>文字数（_ _ _）を表示</span>
-                            </label>
-                            <label class="flex items-center space-x-2 text-sm text-gray-600 cursor-pointer">
-                                <input type="radio" name="hint-level" value="initial" class="form-radio text-orange-500">
-                                <span>頭文字＋文字数（H _ _ _ _）を表示</span>
-                            </label>
+                    <div class="tb-cover">
+                        <h2>
+                            <span class="tb-logo" aria-hidden="true">TYPING <b>BATTLE</b></span>
+                            <span>タイピングバトル</span>
+                        </h2>
+                    </div>
+                    <div class="tb-pregame">
+                        <fieldset>
+                            <legend>ヒント設定</legend>
+                            <div class="tb-hints">
+                                <label>
+                                    <input type="radio" name="hint-level" value="none">
+                                    <span>ヒントなし</span><small>完全空欄</small>
+                                </label>
+                                <label>
+                                    <input type="radio" name="hint-level" value="length" checked>
+                                    <span>文字数</span><small>_ _ _ _</small>
+                                </label>
+                                <label>
+                                    <input type="radio" name="hint-level" value="initial">
+                                    <span>頭文字＋文字数</span><small>H _ _ _</small>
+                                </label>
+                            </div>
+                        </fieldset>
+                        <button type="button" id="quiz-start-typing" class="app-primary-button" onclick="startQuiz('typing')">
+                            <svg aria-hidden="true" width="17" height="19" viewBox="0 0 17 19"><path d="M1 1L16 9.5 1 18Z" fill="currentColor"/></svg>ゲーム開始
+                        </button>
+                        <p class="tb-skill-intro">正しく打ってゲージをためよう。光ったボタンをタップして各1回発動！</p>
+                        <div class="tb-guide">
+                            <span><kbd>1</kbd><svg aria-hidden="true"><use href="#tb-core-icon"/></svg>
+                                <b><small>ITEM</small>リカバリーコア</b> HP＋30</span>
+                            <span><kbd>2</kbd><svg aria-hidden="true"><use href="#tb-mirage-icon"/></svg>
+                                <b><small>SKILL</small>ミラージュガード</b> 20文字正解するまで無敵</span>
                         </div>
                     </div>
-                    <div class="mt-4">
-                        <h3 class="font-bold text-gray-700 mb-2 text-sm">選択式クイズ</h3>
+                    <div class="tb-extra">
+                        <h3>選択式クイズ</h3>
                         <div class="app-mode-grid">
                             <button type="button" onclick="startQuiz('en2ja')">英 → 和</button>
                             <button type="button" onclick="startQuiz('ja2en')">和 → 英</button>
@@ -522,6 +1120,7 @@
                 <div id="quiz-play" class="hidden flex-col items-center relative">
                     <div class="app-return-row app-return-sticky">
                         <div id="typing-controls" class="app-return-context hidden">
+                            <span class="tb-wordmark" aria-hidden="true">TYPING <b>BATTLE</b></span>
                             <button type="button" class="ib-link ib-sound" id="typing-sound" onclick="toggleTypingSound(this)">音 ON</button>
                         </div>
                         <button type="button" class="app-return-button" id="quiz-exit" onclick="switchTab('list')"><span aria-hidden="true">←</span> フレーズ集へ</button>
@@ -537,17 +1136,17 @@
                         <div id="quiz-status-row" class="w-full flex justify-center gap-6 items-center text-sm sm:text-base font-bold text-gray-500 mb-4 px-2">
                             <button type="button" id="typing-heal" class="typing-skill" disabled aria-keyshortcuts="1"
                                 onpointerdown="event.preventDefault()" onclick="useTypingSkill('heal')">
-                                <strong><i class="fas fa-heart-pulse" aria-hidden="true"></i>体力回復<kbd>1</kbd></strong>
+                                <strong><svg aria-hidden="true"><use href="#tb-core-icon"/></svg>リカバリーコア<kbd>1</kbd></strong>
                                 <small id="typing-heal-status"></small>
                                 <span class="typing-skill-track" aria-hidden="true"><i id="typing-heal-fill"></i></span>
                             </button>
                             <span id="quiz-progress" class="bg-gray-100 px-4 py-1.5 rounded-full">問題: 1 / 4</span>
-                            <span class="bg-gray-100 px-4 py-1.5 rounded-full text-gray-600 shadow-inner">
+                            <span class="tb-clock bg-gray-100 px-4 py-1.5 rounded-full text-gray-600 shadow-inner">
                                 <i class="fas fa-stopwatch text-indigo-500 mr-1"></i> <span id="quiz-timer" class="font-mono">0.0秒</span>
                             </span>
                             <button type="button" id="typing-shield" class="typing-skill" disabled aria-keyshortcuts="2"
                                 onpointerdown="event.preventDefault()" onclick="useTypingSkill('shield')">
-                                <strong><i class="fas fa-shield-halved" aria-hidden="true"></i>無敵モード<kbd>2</kbd></strong>
+                                <strong><svg aria-hidden="true"><use href="#tb-mirage-icon"/></svg>ミラージュガード<kbd>2</kbd></strong>
                                 <small id="typing-shield-status"></small>
                                 <span class="typing-skill-track" aria-hidden="true"><i id="typing-shield-fill"></i></span>
                             </button>
@@ -564,7 +1163,7 @@
 
                         <!-- タイピング入力エリア -->
                         <div id="typing-container" class="hidden w-full">
-                            <label class="ib-typing-label" for="hidden-typing-input">下線をタップして英字を入力</label>
+                            <label class="ib-typing-label" for="hidden-typing-input">入力欄をタップして英字を入力</label>
                             <div id="typing-display" class="flex flex-wrap items-end rounded-xl w-full" lang="en" onclick="focusTypingInput()">
                                 <!-- 文字枠生成 -->
                             </div>
@@ -612,79 +1211,90 @@
                 </div>
             </div>
 
-            <!-- ==============================
-                 4. 新ゲーム：ワード・スナイパー (穴埋めシューティング)
-            ============================== -->
-            <div id="view-shoot" class="hidden fade-in relative h-full flex flex-col">
-                
-                <!-- セットアップ画面 -->
-                <div id="shoot-setup" class="text-center py-8">
-                    <h2 class="text-2xl sm:text-3xl font-black text-teal-700 mb-4 tracking-tight"><i class="fas fa-crosshairs text-red-500 mr-2"></i>ワード・スナイパー</h2>
-                    <p class="text-gray-600 mb-6 text-sm sm:text-base leading-relaxed max-w-sm mx-auto">
-                        英文の「虫食い」に入る正しい単語を持った敵を、迫り来る前に素早く撃ち抜け！<br>
-                        間違えたり逃がしたりするとダメージを受けるぞ！<br>
-                        <span class="text-teal-600 font-bold">正解を続けると徐々にレベルとスピードが上がっていくサバイバルモードだ！</span>
-                    </p>
-                    <div class="flex justify-center mt-6">
-                        <button type="button" onclick="startShootGame()" class="app-primary-button">
-                            ゲームスタート
-                        </button>
+            <!-- ワード・スナイパー -->
+            <section id="view-shoot" class="hidden relative h-full flex flex-col" aria-label="ワード・スナイパー">
+                <div id="shoot-setup">
+                    <div class="sn-poster">
+                        <div class="sn-portrait"></div>
+                        <h2><span aria-hidden="true">WORD<br><b>SNIPER</b></span>ワード・スナイパー</h2>
+                    </div>
+                    <div class="sn-brief">
+                        <div class="sn-steps">
+                            <div><b>01</b><strong>正しい単語をタップ</strong><p>1タップで3連射！ ボス戦は長押しか2回タップ。連続正解でコンボが続きます。</p></div>
+                            <div><b>02</b><strong>赤い予告で指を離す</strong><p>自動で隠れて反撃をガード。隠れている間にエネルギーも回復します。</p></div>
+                            <div><b>03</b><strong>3問正解でバースト</strong><p>BURST を押すと8秒間、攻撃力と得点が2倍。5問ごとにボスが登場！</p></div>
+                        </div>
+                        <button type="button" class="sn-primary" onclick="WordSniper.start(phraseData)">ゲーム開始<span aria-hidden="true">❯❯</span></button>
+                        <p class="sn-keys">PCでは数字キーで攻撃、スペースでバースト</p>
                     </div>
                 </div>
-
-                <!-- プレイ画面 -->
                 <div id="shoot-play" class="action-game-play hidden flex-col flex-1 w-full relative">
-                    <!-- ヘッダーUI -->
-                    <div class="flex flex-shrink-0 items-center gap-2 bg-slate-800 text-white p-2 rounded-t-xl z-20 relative shadow-md">
-                        <div class="flex flex-col flex-1">
-                            <span class="text-[10px] font-bold text-teal-300">YOU (HP)</span>
-                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden border border-gray-600">
-                                <div id="shoot-hp-bar" class="h-full bg-teal-400 transition-all" style="width: 100%;"></div>
-                            </div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[10px] font-bold text-gray-300">Lv: <span id="shoot-level-display" class="text-xs text-white">1</span> | SCORE</div>
-                            <div class="font-black text-lg text-yellow-300 leading-none" id="shoot-score">0</div>
-                        </div>
-                        <div class="flex flex-col items-end">
-                            <span class="text-[10px] font-bold text-gray-300">AMMO:</span>
-                            <div id="shoot-ammo-display" class="text-xs tracking-tighter">⚔️⚔️⚔️</div>
-                        </div>
+                    <div class="sn-hud">
+                        <div class="sn-life"><span>HP <b id="shoot-hp">100</b></span><div><i id="shoot-hp-bar"></i></div></div>
+                        <div class="sn-stat"><small>LEVEL</small><b id="shoot-level-display">1</b></div>
+                        <div class="sn-stat"><small>SCORE</small><b id="shoot-score">0</b></div>
                         <div class="app-return-row">
+                            <button type="button" id="sn-audio" onclick="WordSniper.sound(this)" aria-pressed="true">音 ON</button>
+                            <button type="button" id="sn-pause" onclick="WordSniper.pause(true)" aria-label="一時停止">Ⅱ</button>
                             <button type="button" onclick="switchTab('list')" class="action-game-exit" aria-label="やめてフレーズ集へ">やめる</button>
-                            <button type="button" onclick="endShootGame(true)" class="app-return-button" aria-label="スタート画面に戻る"><span aria-hidden="true">←</span> 戻る</button>
+                            <button type="button" onclick="WordSniper.reset()" class="app-return-button" aria-label="スタート画面に戻る">← 戻る</button>
                         </div>
                     </div>
-
-                    <!-- 問題表示エリア -->
-                    <div id="shoot-prompt" class="flex-shrink-0 bg-white border-b-4 border-teal-100 text-center z-20 shadow-sm relative">
-                        <div class="text-xs text-gray-500 font-bold mb-1" id="shoot-ja">日本語の意味</div>
-                        <div class="text-lg sm:text-xl font-bold text-gray-800 tracking-wide" id="shoot-en">
-                            How <span class="bg-yellow-200 text-yellow-800 px-3 py-1 rounded mx-1">[ ? ]</span> you like it today?
+                    <div id="shoot-prompt" aria-live="polite">
+                        <div id="shoot-ja"></div>
+                        <div id="shoot-en" lang="en"><span id="sn-before"></span><mark id="sn-gap">?</mark><span id="sn-after"></span></div>
+                    </div>
+                    <div class="sn-line">
+                        <b id="sn-wave"></b><span id="sn-alert" role="status"></span><b id="sn-time"></b>
+                        <i id="sn-timer"></i>
+                    </div>
+                    <div id="shoot-area" oncontextmenu="return false">
+                        <div id="sn-sky"></div>
+                        <div id="sn-field" aria-label="正しい単語をタップ"></div>
+                        <div id="sn-pilot"></div>
+                        <div id="sn-wall"></div>
+                        <div id="sn-beam" class="sn-beam"></div>
+                        <div id="sn-return-beam" class="sn-beam"></div>
+                        <div id="sn-guard"></div>
+                        <div id="sn-aim"></div>
+                        <div id="sn-flash"></div>
+                        <div id="sn-callout" aria-hidden="true">BURST ×2</div>
+                        <div class="sn-dock">
+                            <div id="sn-recap" hidden>
+                                <header><b id="sn-combo"></b><b id="sn-points"></b></header>
+                                <p lang="en"><span id="sn-last-before"></span><b id="sn-last-word"></b><span id="sn-last-after"></span></p>
+                            </div>
+                            <div class="sn-battery">
+                                <b id="sn-stance"></b>
+                                <div class="sn-cell"><i id="sn-power"></i></div>
+                            </div>
+                            <button type="button" id="sn-burst" aria-keyshortcuts="Space" onclick="WordSniper.burst()" disabled>
+                                <strong>BURST</strong><span id="sn-count"></span>
+                            </button>
                         </div>
                     </div>
-
-                    <!-- 射撃エリア -->
-                    <div id="shoot-area" class="flex-1 bg-slate-900 relative overflow-hidden rounded-b-xl border-4 border-slate-700 cursor-crosshair" onpointerdown="clickShootArea(event)">
-                        <!-- 消えていた忍者キャラクターを復活 -->
-                        <div class="absolute left-1/2 bottom-0 transform -translate-x-1/2 text-5xl sm:text-6xl z-30 pointer-events-none drop-shadow-xl transition-transform" id="shoot-player-char">🥷</div>
+                    <div id="sn-paused" hidden>
+                        <strong>一時停止中</strong>
+                        <button type="button" class="sn-primary" id="sn-resume" onclick="WordSniper.pause(false)">再開する</button>
+                        <button type="button" onclick="WordSniper.reset()">スタート画面に戻る</button>
                     </div>
                 </div>
-
-                <!-- 結果画面 -->
-                <div id="shoot-result" class="hidden py-8 text-center">
-                    <h2 class="text-3xl font-black mb-2 text-red-600" id="shoot-result-title">GAME OVER</h2>
-                    <div class="text-5xl mb-4" id="shoot-result-emoji">💥</div>
-                    <div class="bg-slate-100 px-8 py-4 rounded-xl max-w-xs mx-auto mb-6 border border-slate-200">
-                        <p class="text-sm text-slate-500 font-bold">スナイパースコア</p>
-                        <p class="text-4xl font-black text-teal-600"><span id="shoot-final-score">0</span> <span class="text-lg text-teal-500">pts</span></p>
-                        <p class="text-sm font-bold text-teal-500 mt-3 bg-teal-100 py-1 rounded">到達レベル: <span id="shoot-final-level" class="text-lg">1</span></p>
+                <div id="shoot-result" class="hidden">
+                    <div class="sn-poster"><div class="sn-portrait"></div>
+                        <h2 tabindex="-1" id="shoot-result-title"><span>MISSION<br><b>END</b></span>戦闘終了</h2>
                     </div>
-                    <button onclick="resetShootGame()" class="px-8 py-3 bg-teal-500 text-white rounded-full font-bold shadow hover:bg-teal-600">
-                        <i class="fas fa-redo mr-1"></i> もう一度挑む
-                    </button>
+                    <div class="sn-brief">
+                        <dl class="sn-steps">
+                            <div><dt>スコア</dt><dd id="shoot-final-score"></dd></div>
+                            <div><dt>正解数</dt><dd id="sn-clears"></dd></div>
+                            <div><dt>到達レベル</dt><dd id="shoot-final-level"></dd></div>
+                        </dl>
+                        <p id="sn-review" lang="en"></p>
+                        <button type="button" class="sn-primary" onclick="WordSniper.start(phraseData)">もう一度挑む<span aria-hidden="true">❯❯</span></button>
+                        <button type="button" class="sn-back" onclick="WordSniper.reset()">スタート画面に戻る</button>
+                    </div>
                 </div>
-            </div>
+            </section>
 
             <!-- ==============================
                  4. 疑問詞特訓ビュー (落ちもの)
@@ -1245,6 +1855,8 @@
 
         function exportCode() {
             const clone = document.documentElement.cloneNode(true);
+            // The art is already in the cloned quiz element's CSS variables.
+            clone.querySelector('script[src="typing-battle-art.js"]')?.remove();
             clone.querySelectorAll('#feature-nav > button').forEach(button => button.removeAttribute('aria-current'));
             clone.querySelector('#tab-list').setAttribute('aria-current', 'page');
             clone.querySelector('#view-vocab').classList.add('hidden');
@@ -1296,13 +1908,24 @@
             clone.querySelector('#quiz-result').classList.add('hidden');
             for (const id of ['battle-ui', 'typing-keyboard', 'typing-result-metrics']) clone.querySelector('#' + id).innerHTML = '';
             clone.querySelector('#view-shoot').classList.add('hidden');
+            clone.querySelector('#shoot-play').classList.add('hidden');
+            clone.querySelector('#shoot-play').classList.remove('flex');
+            clone.querySelector('#shoot-setup').classList.remove('hidden');
+            clone.querySelector('#shoot-result').classList.add('hidden');
+            clone.querySelector('#sn-field').innerHTML = '';
+            clone.querySelector('script[src="word-sniper-art.js"]')?.remove();
+            clone.querySelector('script[src="word-sniper.js"]')?.remove();
+            clone.querySelector('#word-sniper-export')?.remove();
+            const sniperScript = document.createElement('script');
+            sniperScript.id = 'word-sniper-export';
+            sniperScript.textContent = WordSniper.exportSource();
+            clone.querySelector('body').appendChild(sniperScript);
             clone.querySelector('#view-wh').classList.add('hidden');
             clone.querySelector('#view-admin').classList.add('hidden');
             
             // クリーンアップ
             if(clone.querySelector('#phrase-list-container')) clone.querySelector('#phrase-list-container').innerHTML = '';
             if(clone.querySelector('#admin-list-container')) clone.querySelector('#admin-list-container').innerHTML = '';
-            if(clone.querySelector('#shoot-area')) clone.querySelector('#shoot-area').innerHTML = '';
             if(clone.querySelector('#wh-falling-area')) clone.querySelector('#wh-falling-area').innerHTML = '';
             
             const scripts = clone.querySelectorAll('script');
@@ -1324,390 +1947,6 @@
             try { document.execCommand('copy'); alert("コードをコピーしました！Googleサイトに上書き保存してください。"); } 
             catch (err) { alert("コピー失敗"); } 
             finally { document.body.removeChild(textarea); }
-        }
-
-        // ==========================================
-        // 🎯 新ゲーム：ワード・スナイパー (本格シューティング)
-        // ==========================================
-        let shootGameActive = false;
-        let shootScore = 0;
-        let shootLevel = 1;
-        let shootQuestionIndex = 0;
-        let shootQuestions = [];
-        let shootTargets = []; 
-        let shootBullets = []; 
-        let shootAnimFrame = null;
-        let shootNextQuestionTimeout = null;
-        let shootLastFrameTime = 0;
-        let shootCurrentQ = null;
-        let shootPlayerHP = 100;
-        const SHOOT_MAX_HP = 100;
-        let shootSpeed = 60; 
-        let shootAmmo = 3;   
-        let isWaitNextShootQ = false; 
-        
-        const dummyWordsPool = ["do", "did", "are", "is", "would", "will", "have", "has", "can", "could", "what", "how", "where", "when", "who", "why", "you", "me", "it", "this", "that", "about", "for", "to", "in", "on", "at", "good", "bad", "much", "many", "some", "any", "get", "take", "make"];
-
-        function startShootGame() {
-            document.getElementById('shoot-setup').classList.add('hidden');
-            document.getElementById('shoot-result').classList.add('hidden');
-            document.getElementById('shoot-play').classList.remove('hidden');
-            document.getElementById('shoot-play').classList.add('flex');
-            document.getElementById('main-panel').scrollTop = 0;
-            
-            shootLevel = 1;
-            shootScore = 0;
-            shootPlayerHP = SHOOT_MAX_HP;
-            shootQuestionIndex = 0;
-            shootSpeed = 60; 
-            
-            document.getElementById('shoot-hp-bar').style.width = '100%';
-            document.getElementById('shoot-hp-bar').className = 'h-full transition-all bg-teal-400';
-            document.getElementById('shoot-score').textContent = '0';
-            const levelDisplay = document.getElementById('shoot-level-display');
-            if (levelDisplay) levelDisplay.textContent = shootLevel;
-            
-            shootQuestions = phraseData.map(createShootQuestion).filter(q => q !== null);
-            shootQuestions = shuffleArray(shootQuestions);
-            
-            if (shootQuestions.length === 0) {
-                alert("問題を作れるフレーズがありません。");
-                endShootGame(true);
-                switchTab('list');
-                return;
-            }
-
-            shootGameActive = true;
-            shootLastFrameTime = performance.now();
-            loadShootQuestion();
-            shootAnimFrame = requestAnimationFrame(shootGameLoop);
-        }
-
-        function createShootQuestion(phraseObj) {
-            const en = phraseObj.english;
-            const words = en.split(/([\s\?.,!]+)/); 
-            const wordList = words.filter(w => /^[a-zA-Z']+$/.test(w) && w.length >= 2);
-            if (wordList.length === 0) return null;
-            
-            const targetWord = wordList[Math.floor(Math.random() * wordList.length)];
-            const qText = words.map(w => w === targetWord ? `<span class="bg-yellow-200 text-yellow-800 px-3 py-0.5 rounded mx-0.5 border-b-2 border-yellow-400 font-mono font-bold inline-block min-w-[40px]">[ ? ]</span>` : w).join('');
-            
-            return { ja: phraseObj.meaning, en: qText, ans: targetWord };
-        }
-
-        function loadShootQuestion() {
-            isWaitNextShootQ = false;
-            shootAmmo = 3;
-            updateShootAmmoUI();
-
-            if (shootQuestionIndex >= shootQuestions.length) {
-                shootQuestions = shuffleArray(shootQuestions);
-                shootQuestionIndex = 0;
-                shootLevel++;
-                shootSpeed += 15; 
-                const levelDisplay = document.getElementById('shoot-level-display');
-                if (levelDisplay) levelDisplay.textContent = shootLevel;
-            }
-            
-            shootCurrentQ = shootQuestions[shootQuestionIndex];
-            document.getElementById('shoot-ja').textContent = shootCurrentQ.ja;
-            document.getElementById('shoot-en').innerHTML = shootCurrentQ.en;
-            
-            const area = document.getElementById('shoot-area');
-            Array.from(area.children).forEach(child => {
-                if(child.id !== 'shoot-player-char') child.remove();
-            });
-            shootTargets = [];
-            shootBullets = [];
-            
-            let targetWords = [shootCurrentQ.ans];
-            let availableDummies = dummyWordsPool.filter(w => w.toLowerCase() !== shootCurrentQ.ans.toLowerCase());
-            availableDummies = shuffleArray(availableDummies);
-            
-            targetWords.push(availableDummies[0], availableDummies[1], availableDummies[2], availableDummies[3]);
-            if(shootLevel >= 2) targetWords.push(availableDummies[4]);
-            if(shootLevel >= 3) targetWords.push(availableDummies[5], availableDummies[6]);
-            
-            targetWords = shuffleArray(targetWords); 
-            
-            const areaWidth = area.clientWidth || 300;
-            const areaHeight = area.clientHeight || 400;
-            const slotWidth = areaWidth / targetWords.length;
-
-            targetWords.forEach((word, index) => {
-                const el = document.createElement('div');
-                const enemyIcon = ['👾', '👽', '👻', '🦇', '🤖', '💀'][index % 6];
-                
-                el.className = `shoot-target flex flex-col items-center select-none transform hover:scale-110 z-10`;
-                el.innerHTML = `
-                    <div class="text-3xl drop-shadow-md enemy-icon">${enemyIcon}</div>
-                    <div class="bg-slate-800 text-white border-2 border-slate-600 px-3 py-1 font-bold text-sm rounded-md word-label">${word}</div>
-                `;
-                
-                const startX = (index * slotWidth) + (Math.random() * (slotWidth - 50));
-                const startY = areaHeight + 20 + (Math.random() * 150); 
-                const vx = (Math.random() > 0.5 ? 1 : -1) * (30 + Math.random() * 30);
-                
-                el.style.left = `${startX}px`;
-                el.style.top = `${startY}px`;
-                
-                area.appendChild(el);
-                shootTargets.push({ element: el, word: word, x: startX, y: startY, vx: vx, isAns: word === shootCurrentQ.ans });
-            });
-        }
-
-        function updateShootAmmoUI() {
-            let ammoStr = '';
-            for(let i=0; i<3; i++) {
-                if(i < shootAmmo) ammoStr += '⚔️';
-                else ammoStr += '<span class="opacity-30 grayscale">⚔️</span>';
-            }
-            document.getElementById('shoot-ammo-display').innerHTML = ammoStr;
-        }
-
-        function shootGameLoop(currentTime) {
-            if (!shootGameActive) return;
-            let deltaTime = (currentTime - shootLastFrameTime) / 1000;
-            if (deltaTime > 0.1) deltaTime = 0.1; 
-            shootLastFrameTime = currentTime;
-            
-            const area = document.getElementById('shoot-area');
-            const areaWidth = area.clientWidth;
-            const areaHeight = area.clientHeight;
-            let missReason = null;
-
-            // 手裏剣移動と当たり判定
-            for (let i = shootBullets.length - 1; i >= 0; i--) {
-                let b = shootBullets[i];
-                b.x += b.vx * deltaTime;
-                b.y += b.vy * deltaTime;
-                
-                if (b.element) {
-                    b.element.style.left = `${b.x - 12}px`;
-                    b.element.style.top = `${b.y - 12}px`;
-                }
-
-                if (b.x < -50 || b.x > areaWidth + 50 || b.y < -50 || b.y > areaHeight + 50) {
-                    if (b.element) b.element.remove();
-                    shootBullets.splice(i, 1);
-                    continue;
-                }
-
-                let hitTargetIndex = -1;
-                for (let j = shootTargets.length - 1; j >= 0; j--) {
-                    let t = shootTargets[j];
-                    let tCenterX = t.x + 30; 
-                    let tCenterY = t.y + 30; 
-                    let dx = b.x - tCenterX;
-                    let dy = b.y - tCenterY;
-                    let dist = Math.sqrt(dx * dx + dy * dy);
-                    
-                    if (dist < 40) { 
-                        hitTargetIndex = j;
-                        break;
-                    }
-                }
-
-                if (hitTargetIndex !== -1) {
-                    let t = shootTargets[hitTargetIndex];
-                    if (b.element) b.element.remove();
-                    shootBullets.splice(i, 1); 
-                    
-                    if (t.isAns) {
-                        isWaitNextShootQ = true;
-                        shootScore += 20;
-                        document.getElementById('shoot-score').textContent = shootScore;
-                        
-                        t.element.innerHTML = '<div class="text-5xl drop-shadow-lg">💥</div>';
-                        t.element.classList.add('scale-150', 'transition-all', 'z-30');
-                        showShootFeedback("NICE!", "text-teal-400");
-                        
-                        let solvedTarget = t.element;
-                        shootNextQuestionTimeout = setTimeout(() => {
-                            if(solvedTarget) solvedTarget.remove();
-                            if(shootGameActive) {
-                                shootQuestionIndex++;
-                                loadShootQuestion();
-                            }
-                        }, 400);
-
-                        shootTargets.splice(hitTargetIndex, 1);
-                        
-                    } else {
-                        // ダミーはペナルティなし
-                        t.element.innerHTML = '<div class="text-4xl drop-shadow-lg opacity-50">💨</div>';
-                        t.element.classList.add('transition-all');
-                        let dummyTarget = t.element;
-                        setTimeout(() => {
-                            if(dummyTarget) dummyTarget.remove();
-                        }, 200);
-                        shootTargets.splice(hitTargetIndex, 1);
-                    }
-                }
-            }
-
-            // 敵の移動
-            for (let i = shootTargets.length - 1; i >= 0; i--) {
-                let t = shootTargets[i];
-                t.y -= shootSpeed * deltaTime;
-                t.x += t.vx * deltaTime;
-                
-                // 壁反射
-                if (t.x <= 10) {
-                    t.x = 10;
-                    t.vx *= -1; 
-                } else if (t.x >= areaWidth - 70) {
-                    t.x = areaWidth - 70;
-                    t.vx *= -1; 
-                }
-                
-                if (t.element) {
-                    t.element.style.left = `${t.x}px`;
-                    t.element.style.top = `${t.y}px`;
-                }
-                
-                if (t.y < -60) {
-                    if (t.isAns) missReason = "escaped"; 
-                    if (t.element) t.element.remove();
-                    shootTargets.splice(i, 1);
-                }
-            }
-            
-            // 弾切れチェック
-            if (!isWaitNextShootQ && shootAmmo <= 0 && shootBullets.length === 0) {
-                if (shootTargets.some(t => t.isAns)) {
-                    missReason = "no_ammo";
-                }
-            }
-
-            if (missReason && !isWaitNextShootQ) {
-                isWaitNextShootQ = true;
-                shootTargets.forEach(tgt => { if (tgt.element) tgt.element.remove(); });
-                shootTargets = [];
-                
-                damageShootPlayer(15);
-                if (missReason === "escaped") {
-                    showShootFeedback("ESCAPED!", "text-red-500");
-                } else {
-                    showShootFeedback("NO AMMO!", "text-red-500");
-                }
-                
-                shootQuestionIndex++;
-                if (shootPlayerHP > 0) shootNextQuestionTimeout = setTimeout(loadShootQuestion, 600);
-            }
-
-            if (shootGameActive && shootPlayerHP > 0) {
-                shootAnimFrame = requestAnimationFrame(shootGameLoop);
-            }
-        }
-
-        function clickShootArea(event) {
-            if (!shootGameActive || isWaitNextShootQ) return;
-            if (shootAmmo <= 0) return; 
-            
-            shootAmmo--;
-            updateShootAmmoUI();
-            
-            const area = document.getElementById('shoot-area');
-            const rect = area.getBoundingClientRect();
-            
-            const startX = rect.width / 2;
-            const startY = rect.height - 20;
-            
-            const targetX = event.clientX - rect.left;
-            const targetY = event.clientY - rect.top;
-
-            const dx = targetX - startX;
-            const dy = targetY - startY;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            
-            if (dist === 0) return;
-
-            const speed = 700; 
-            const vx = (dx / dist) * speed;
-            const vy = (dy / dist) * speed;
-
-            const bullet = document.createElement('div');
-            bullet.className = 'bullet-anim';
-            bullet.innerHTML = '⚔️'; 
-            bullet.style.left = `${startX - 12}px`;
-            bullet.style.top = `${startY - 12}px`;
-            
-            area.appendChild(bullet);
-
-            shootBullets.push({
-                element: bullet,
-                x: startX,
-                y: startY,
-                vx: vx,
-                vy: vy
-            });
-            
-            const playerChar = document.getElementById('shoot-player-char');
-            if (playerChar) {
-                playerChar.classList.remove('anim-shoot-attack');
-                void playerChar.offsetWidth;
-                playerChar.classList.add('anim-shoot-attack');
-            }
-        }
-
-        function showShootFeedback(text, colorClass) {
-            const area = document.getElementById('shoot-area');
-            const fb = document.createElement('div');
-            fb.className = `absolute top-1/3 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-5xl font-black ${colorClass} z-40 pointer-events-none drop-shadow-md fade-in`;
-            fb.textContent = text;
-            area.appendChild(fb);
-            setTimeout(() => {
-                fb.style.opacity = '0';
-                fb.style.transform = 'translate(-50%, -70%)';
-                fb.style.transition = 'all 0.3s ease-out';
-                setTimeout(() => fb.remove(), 300);
-            }, 300);
-        }
-
-        function damageShootPlayer(amount) {
-            shootPlayerHP = Math.max(0, shootPlayerHP - amount);
-            const bar = document.getElementById('shoot-hp-bar');
-            bar.style.width = `${shootPlayerHP}%`;
-            if (shootPlayerHP < 30) bar.className = 'h-full bg-red-500 transition-all';
-            
-            const area = document.getElementById('shoot-play');
-            area.classList.remove('shoot-damage-flash');
-            void area.offsetWidth;
-            area.classList.add('shoot-damage-flash');
-            
-            const char = document.getElementById('shoot-player-char');
-            if (char) {
-                char.classList.remove('anim-char-damage');
-                void char.offsetWidth;
-                char.classList.add('anim-char-damage');
-            }
-
-            if (shootPlayerHP <= 0) {
-                endShootGame(false);
-            }
-        }
-
-        function endShootGame(isForced) {
-            shootGameActive = false;
-            cancelAnimationFrame(shootAnimFrame);
-            clearTimeout(shootNextQuestionTimeout);
-            if (isForced) {
-                resetShootGame();
-                return;
-            }
-            document.getElementById('shoot-play').classList.add('hidden');
-            document.getElementById('shoot-play').classList.remove('flex');
-            document.getElementById('shoot-result').classList.remove('hidden');
-            document.getElementById('shoot-final-score').textContent = shootScore;
-            document.getElementById('shoot-final-level').textContent = shootLevel;
-        }
-
-        function resetShootGame() {
-            document.getElementById('shoot-result').classList.add('hidden');
-            document.getElementById('shoot-setup').classList.remove('hidden');
-            document.getElementById('shoot-play').classList.add('hidden');
-            document.getElementById('shoot-play').classList.remove('flex');
         }
 
         // ==========================================
@@ -1884,13 +2123,20 @@
                     text = 'HP満タン';
                 } else {
                     state = 'ready';
-                    text = name === 'heal' ? `HP＋${TYPING_HEAL_HP}` : `${TYPING_SHIELD_KEYS}文字分`;
+                    text = name === 'heal' ? `HP＋${TYPING_HEAL_HP}` : `${TYPING_SHIELD_KEYS}文字無敵`;
                 }
                 button.disabled = locked || state !== 'ready';
                 button.dataset.state = state;
                 document.getElementById('typing-' + name + '-status').textContent = text;
                 document.getElementById('typing-' + name + '-fill').style.transform = `scaleX(${fill})`;
             }
+        }
+
+        function clearTypingMiss() {
+            const status = document.getElementById('perfect-status');
+            if (!status.dataset.effect) return;
+            delete status.dataset.effect;
+            status.textContent = '⚔️ 立て直して撃破しよう！';
         }
 
         function useTypingSkill(name) {
@@ -1901,12 +2147,12 @@
                 const recovered = Math.min(TYPING_HEAL_HP, PLAYER_MAX_HP - playerCurrentHP);
                 playerCurrentHP += recovered;
                 InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
-                InfinitiveBattle.typing.skill('heal', `HP ＋${recovered}`);
+                InfinitiveBattle.typing.skill('heal', `リカバリーコア\nHP＋${recovered}`);
             } else {
                 skill.remaining = TYPING_SHIELD_KEYS;
-                InfinitiveBattle.typing.skill('shield', '無敵モード！');
+                InfinitiveBattle.typing.skill('shield', `ミラージュガード\n${skill.remaining}文字無敵`);
             }
-            document.getElementById('feedback-message').textContent = '';
+            clearTypingMiss();
             updateTypingSkills();
             focusTypingInput();
         }
@@ -1997,6 +2243,7 @@
                 updateTypingSkills();
                 enemyDialogueStage = '';
                 updateEnemyDialogue('start');
+                delete document.getElementById('perfect-status').dataset.effect;
                 document.getElementById('perfect-status').textContent = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
                 
                 startTypingTimerAfterPaint();
@@ -2057,6 +2304,7 @@
             typingCharElements = [];
             
             let alphaCount = 0;
+            let lastWord = null;
 
             if (hintLevel === 'none') {
                 display.classList.add('no-hint-mode');
@@ -2073,7 +2321,7 @@
                     
                     for (let i = 0; i < token.length; i++) {
                         const charSpan = document.createElement('span');
-                        charSpan.className = 'w-6 h-8 sm:w-8 sm:h-10 border-b-4 border-gray-300 text-xl sm:text-2xl text-center font-bold flex items-end justify-center pb-1 transition-colors';
+                        charSpan.className = 'border-b-4 border-gray-300 text-center';
                         
                         let showHint = false;
                         if (hintLevel === 'initial' && i === 0) showHint = true;
@@ -2094,17 +2342,20 @@
                         alphaCount++;
                     }
                     display.appendChild(wordDiv);
+                    lastWord = wordDiv;
                 } else {
                     if (token.trim() !== '') {
                         const symSpan = document.createElement('span');
-                        symSpan.className = 'text-xl sm:text-2xl font-bold text-gray-400 self-end mb-1';
+                        symSpan.className = 'tb-symbol';
                         symSpan.textContent = token;
-                        display.appendChild(symSpan);
+                        (lastWord || display).appendChild(symSpan);
                     }
                 }
             });
 
             hiddenInput.removeAttribute('aria-invalid');
+            display.style.setProperty('--tb-slots', Math.max(1, answerText.replace(/\s/g, '').length));
+            if (typingCharElements.length) typingCharElements[0].classList.add('tb-cursor');
             focusTypingInput();
             return alphaCount;
         }
@@ -2134,7 +2385,7 @@
             // A fast first key still counts even if it arrives before the paint callback.
             if (questionStartTime === null && typedChars.length) startTimer(inputAt);
             const correctChars = typingCharElements.map(span => span.dataset.targetChar).join('');
-            const feedbackMsg = document.getElementById('feedback-message');
+            const battleStatus = document.getElementById('perfect-status');
 
             let validTypedChars = "";
             let expectedIndex = 0;
@@ -2149,7 +2400,6 @@
                 } else {
                     hasMadeMistake = true;
                     updateEnemyDialogue('counter');
-                    document.getElementById('perfect-status').textContent = '⚔️ 立て直して撃破しよう！';
                     currentMadeMistake = true;
                     
                     if (currentMistakeIndex === i) {
@@ -2166,7 +2416,8 @@
                     InfinitiveBattle.typing.key(typedChars[i], 'miss');
                     if (typingSkills.shield.remaining > 0) {
                         InfinitiveBattle.typing.skill('guard', 'GUARD!');
-                        feedbackMsg.innerHTML = '<span class="text-sky-200">無敵でガード！ ダメージなし</span>';
+                        battleStatus.dataset.effect = 'guard';
+                        battleStatus.textContent = '無敵でガード！ ダメージなし';
                     } else {
                         playerCurrentHP = Math.max(0, playerCurrentHP - TYPING_MISS_DAMAGE);
                         InfinitiveBattle.typing.hp('player', playerCurrentHP, PLAYER_MAX_HP);
@@ -2176,7 +2427,8 @@
                             return;
                         }
                         updateTypingSkills();
-                        feedbackMsg.innerHTML = '<span class="text-red-500 bg-red-100 px-4 py-1 rounded-full"><i class="fas fa-times-circle"></i> OUCH! (ダメージを受けました)</span>';
+                        battleStatus.dataset.effect = 'enemy';
+                        battleStatus.textContent = `HP −${TYPING_MISS_DAMAGE}　落ち着いて、もう一度！`;
                     }
                     
                     const targetSpan = typingCharElements[i];
@@ -2224,6 +2476,7 @@
             }
 
             typingCharElements.forEach((span, index) => {
+                span.classList.toggle('tb-cursor', index === validTypedChars.length);
                 if (index < validTypedChars.length) {
                     const targetChar = span.dataset.targetChar;
                     span.textContent = targetChar; 
@@ -2247,7 +2500,7 @@
             });
 
             if (validTypedChars.length > 0 && validTypedChars.length === typedChars.length) {
-                feedbackMsg.innerHTML = '';
+                clearTypingMiss();
                 currentMistakeCount = 0;
                 currentMistakeIndex = validTypedChars.length;
             }
@@ -2263,6 +2516,7 @@
             const feedbackMsg = document.getElementById('feedback-message');
             
             const timeTaken = stopTimer(inputAt);
+            document.getElementById('quiz-timer').textContent = timeTaken + '秒';
             timeRecords.push(parseFloat(timeTaken)); 
 
             hiddenInput.disabled = true;
@@ -2352,6 +2606,7 @@
             award.classList.toggle('hidden', !isTyping);
             if (isTyping) {
                 const score = typingCorrectKeys * 10 + timeRecords.length * 100 + typingPerfectCount * 50;
+                result.dataset.outcome = isGameOver ? 'lost' : 'won';
                 metrics.innerHTML = InfinitiveBattle.typing.resultMetrics(typingCorrectKeys, typingMissedKeys, score);
                 const [name, detail] = getTypingAward(typingPerfectCount, quizQuestions.length, typingPaces, playerCurrentHP, isGameOver);
                 document.getElementById('typing-award-title').textContent = name;
@@ -2652,7 +2907,7 @@
             clearAutoNext();
             cancelQuizTimer();
             if (typeof VocabQuest !== 'undefined') VocabQuest.leave();
-            if (shootGameActive) endShootGame(true);
+            if (typeof WordSniper !== 'undefined') WordSniper.leave();
             if (whGameActive) endWhGame(true);
 
             for (const name of appTabs) {
@@ -2692,11 +2947,14 @@
     </script>
 
 
+<script src="word-sniper-art.js"></script>
+<script src="word-sniper.js"></script>
 <script src="vocabulary-data.js"></script>
 <script src="vocabulary-quest.js"></script>
 <script src="passive-battle.js"></script>
 <script src="infinitive-fighter-art.js"></script>
 <script src="infinitive-battle.js"></script>
+<script src="typing-battle-art.js"></script>
 <script src="speech-review-art.js"></script>
 <script src="speech-review.js"></script>
 </body>
