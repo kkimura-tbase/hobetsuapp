@@ -853,7 +853,8 @@ const InfinitiveBattle = (function createInfinitiveBattle(fighterArt) {
         },
         round(label) {
             if (!typingUi) return;
-            clearAnimations(typingUi);
+            // Finisher effects fade on their own while the next prompt is playable.
+            if (typingUi.arena.dataset.outcome !== 'won') clearAnimations(typingUi);
             delete typingUi.arena.dataset.outcome;
             typingUi.callout.textContent = '';
             delete typingUi.callout.dataset.effect;

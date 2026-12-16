@@ -138,9 +138,22 @@ assert.equal(run('timeRecords[0]'), 2);
 assert.equal(scene.dataset.outcome, 'won');
 assert.equal(parts.technique.textContent, '旋風キック');
 assert.equal(parts.enemyHp.textContent, 'HP 0 / ' + answer.length);
-
+const advanceId = run('typingNextTimer');
+assert.equal(timeoutJobs.get(advanceId).delay, 200);
+assert.equal(run('autoNextInterval'), null);
+assert(!input.disabled && input.focused);
+assert(get('auto-next-msg').classList.contains('hidden'));
+assert(get('next-btn').classList.contains('hidden'));
+press('.');
+assert.equal(run('typingNextTimer'), advanceId);
+assert.equal(run('timeRecords.length'), 1);
+// Simulate a busy browser. Neither this delay nor building the next screen counts.
 now = 12600;
-run('nextQuestion()');
+timeoutJobs.get(advanceId).callback();
+assert(!timeoutJobs.has(advanceId));
+assert.equal(run('currentQuestionIndex'), 1);
+assert.equal(play.dataset.advancing, undefined);
+assert(get('perfect-status').textContent.includes('2.0秒'));
 assert.equal(run('questionStartTime'), null);
 assert.equal(scene.dataset.outcome, undefined);
 assert.equal(parts.callout.textContent, '');
@@ -150,6 +163,7 @@ const nextAnswer = run('typingCharElements.map(span => span.dataset.targetChar).
 // Finishing the old question and preparing the next one never enter the average.
 now = 16600;
 press(nextAnswer[0]);
+assert.equal(get('perfect-status').textContent, run('TYPING_PERFECT_HINT'));
 assert.equal(run('questionStartTime'), 16600);
 assert.equal(renderJobs.size, 0);
 now = 17600;
@@ -157,7 +171,10 @@ for (const char of nextAnswer.slice(1)) press(char);
 assert.equal(run('timeRecords[1]'), 1);
 assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
+const perfectId = run('typingNextTimer');
+assert.equal(timeoutJobs.get(perfectId).delay, 200);
 run('showResults()');
+assert(!timeoutJobs.has(perfectId));
 assert(play.classList.contains('hidden'));
 assert(!get('quiz-result').classList.contains('hidden'));
 const correct = answer.length + nextAnswer.length;
@@ -197,7 +214,6 @@ const shield = get('typing-shield');
 const arena = get('battle-ui');
 function correctLetters(count) {
     for (let n = 0; n < count; n++) {
-        if (input.disabled) context.nextQuestion();
         press('isthisgood'[input.value.length]);
     }
 }
@@ -213,7 +229,18 @@ function tapSkill(name) {
 }
 assert.equal(get('typing-heal-status').textContent, 'あと20文字');
 assert.equal(get('typing-shield-status').textContent, 'あと50文字');
-correctLetters(19);
+correctLetters(10);
+const earlyId = run('typingNextTimer');
+assert(earlyId !== null);
+now += 45;
+correctLetters(1);
+assert.equal(run('currentQuestionIndex'), 1);
+assert(!timeoutJobs.has(earlyId));
+assert.equal(run('questionStartTime'), now);
+assert.equal(input.value, 'i');
+assert.equal(run('lastValidCount'), 1);
+assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
+correctLetters(8);
 assert(heal.disabled && shield.disabled);
 assert.equal(get('typing-heal-status').textContent, 'あと1文字');
 assert.equal(parts.callout.textContent, '9 HIT');
@@ -238,7 +265,8 @@ assert.equal(parts.callout.textContent, 'リカバリーコア\nHP＋30');
 shortcut('1');
 assert.equal(parts.playerHp.textContent, 'HP 94 / 100');
 correctLetters(30);
-assert(input.disabled && shield.disabled);
+assert(!input.disabled && shield.disabled);
+assert.equal(play.dataset.advancing, 'true');
 tapSkill('shield');
 assert(!arena.classList.contains('typing-protected'));
 context.nextQuestion();
@@ -280,7 +308,12 @@ console.log('PASS: skill charge, full HP protection, tap and keyboard activation
 
 const quizExit = html.match(/<button[^>]*class="app-return-button" id="quiz-exit" onclick="([^"]+)"/);
 assert(quizExit);
-run(`resetQuiz(); ${typingStart[1]}; ${quizExit[1]}`);
+run(`resetQuiz(); ${typingStart[1]}`);
+for (const char of run('typingCharElements.map(span => span.dataset.targetChar).join("")')) press(char);
+const exitTimer = run('typingNextTimer');
+assert(timeoutJobs.has(exitTimer));
+run(quizExit[1]);
+assert(!timeoutJobs.has(exitTimer));
 assert(get('view-quiz').classList.contains('hidden'));
 assert.equal(get('tab-list').attrs['aria-current'], 'page');
 assert.equal(run('questionStartTime'), null);
@@ -296,6 +329,9 @@ for (const mode of ['en2ja', 'ja2en']) {
     assert(get('typing-stage-panel').classList.contains('hidden'));
     assert(get('typing-container').classList.contains('hidden'));
     assert(get('options-container').children.length > 1);
+    context.checkAnswer('a', 'a', get('options-container').children[0]);
+    assert.equal(run('typingNextTimer'), null);
+    assert(get('auto-next-msg').innerHTML.includes('3秒'));
     context.showResults();
     assert(get('typing-result-metrics').classList.contains('hidden'));
     assert(!get('quiz-result').classList.contains('ib-result'));

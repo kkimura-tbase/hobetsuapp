@@ -429,7 +429,8 @@
         .ib-phrase-play #feedback-message > span { background: transparent; color: #ff9c95; box-shadow: none; }
         #perfect-status[data-effect="guard"] { color: #9fe9ff; }
         #perfect-status[data-effect="enemy"] { color: #ffaba0; }
-        .ib-phrase-play:has(.ib-fight[data-outcome]) #typing-keyboard { display: none; }
+        .ib-phrase-play:not([data-advancing]):has(.ib-fight[data-outcome]) #typing-keyboard { display: none; }
+        .ib-phrase-play[data-advancing] #feedback-message { display: none; }
         .ib-phrase-play:has(.ib-fight[data-outcome="won"]) #feedback-message > span { color: var(--gold); }
         .ib-phrase-play #feedback-message .font-mono { color: #deedff; white-space: nowrap; }
         .ib-phrase-play #auto-next-msg { color: #c1d4f1; height: auto; margin: 2px 0; }
@@ -1962,6 +1963,9 @@
         let hasMadeMistake = false; 
         let timeRecords = []; 
         let autoNextInterval = null;
+        let typingNextTimer = null;
+        const TYPING_NEXT_MS = 200;
+        const TYPING_PERFECT_HINT = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
 
         let currentMistakeCount = 0;
         let currentMistakeIndex = 0;
@@ -2071,6 +2075,11 @@
         }
 
         function clearAutoNext() {
+            if (typingNextTimer !== null) {
+                clearTimeout(typingNextTimer);
+                typingNextTimer = null;
+                delete document.getElementById('quiz-play').dataset.advancing;
+            }
             if (autoNextInterval) {
                 clearInterval(autoNextInterval);
                 autoNextInterval = null;
@@ -2100,7 +2109,7 @@
         }
 
         function updateTypingSkills() {
-            const locked = document.getElementById('hidden-typing-input').disabled;
+            const locked = typingNextTimer !== null || document.getElementById('hidden-typing-input').disabled;
             document.getElementById('battle-ui').classList.toggle('typing-protected', typingSkills.shield.remaining > 0);
             for (const [name, skill] of Object.entries(typingSkills)) {
                 const button = document.getElementById('typing-' + name);
@@ -2135,8 +2144,8 @@
         function clearTypingMiss() {
             const status = document.getElementById('perfect-status');
             if (!status.dataset.effect) return;
+            status.textContent = status.dataset.effect === 'result' ? TYPING_PERFECT_HINT : '⚔️ 立て直して撃破しよう！';
             delete status.dataset.effect;
-            status.textContent = '⚔️ 立て直して撃破しよう！';
         }
 
         function useTypingSkill(name) {
@@ -2158,6 +2167,10 @@
         }
 
         function handleTypingKeyDown(event) {
+            if (typingNextTimer !== null && event.repeat && /^[a-z]$/i.test(event.key)) {
+                event.preventDefault();
+                return;
+            }
             InfinitiveBattle.typing.keyDown(event);
             if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
             if (event.key === '1' || event.key === '2') {
@@ -2242,9 +2255,11 @@
                 InfinitiveBattle.typing.hp('enemy', enemyCurrentHP, enemyMaxHP);
                 updateTypingSkills();
                 enemyDialogueStage = '';
-                updateEnemyDialogue('start');
-                delete document.getElementById('perfect-status').dataset.effect;
-                document.getElementById('perfect-status').textContent = '✨ ノーミスで必殺フィニッシュ ＋ HP10回復';
+                if (currentQuestionIndex === 0) {
+                    updateEnemyDialogue('start');
+                    delete document.getElementById('perfect-status').dataset.effect;
+                    document.getElementById('perfect-status').textContent = TYPING_PERFECT_HINT;
+                }
                 
                 startTypingTimerAfterPaint();
 
@@ -2382,6 +2397,16 @@
             const inputAt = event?.timeStamp > 0 && event.timeStamp <= handledAt ? event.timeStamp : handledAt;
             const rawVal = hiddenInput.value;
             const typedChars = rawVal.replace(/[^a-zA-Z]/g, '');
+            // Keep the input focused between rounds, including on touch keyboards.
+            // An early letter advances immediately and belongs to the new round.
+            if (typingNextTimer !== null) {
+                if (!typedChars) {
+                    hiddenInput.value = '';
+                    return;
+                }
+                nextQuestion();
+                hiddenInput.value = typedChars;
+            }
             // A fast first key still counts even if it arrives before the paint callback.
             if (questionStartTime === null && typedChars.length) startTimer(inputAt);
             const correctChars = typingCharElements.map(span => span.dataset.targetChar).join('');
@@ -2512,14 +2537,22 @@
 
         function finishTypingQuestion(inputAt) {
             const hiddenInput = document.getElementById('hidden-typing-input');
-            if (hiddenInput.disabled) return;
+            if (hiddenInput.disabled || typingNextTimer !== null) return;
+            const isLast = currentQuestionIndex >= quizQuestions.length - 1;
             const feedbackMsg = document.getElementById('feedback-message');
+            const status = document.getElementById('perfect-status');
             
             const timeTaken = stopTimer(inputAt);
             document.getElementById('quiz-timer').textContent = timeTaken + '秒';
             timeRecords.push(parseFloat(timeTaken)); 
 
-            hiddenInput.disabled = true;
+            if (isLast) {
+                hiddenInput.disabled = true;
+            } else {
+                hiddenInput.value = '';
+                document.getElementById('quiz-play').dataset.advancing = 'true';
+                typingNextTimer = setTimeout(nextQuestion, TYPING_NEXT_MS);
+            }
             typingPaces.push(typingCharElements.length / Math.max(0.1, Number(timeTaken)));
             InfinitiveBattle.typing.hp('enemy', 0, enemyMaxHP);
 
@@ -2531,24 +2564,26 @@
                 InfinitiveBattle.typing.attack('special');
                 InfinitiveBattle.typing.knockout(true, 'PERFECT K.O.');
                 updateEnemyDialogue('perfect');
-                document.getElementById('perfect-status').textContent = `⚡ 必殺フィニッシュ！ ${recovered ? 'HP +' + recovered : 'HP満タン！'} ｜ ノーミス ${typingPerfectCount}体`;
+                const bonus = recovered ? 'HP +' + recovered : 'ノーミス ' + typingPerfectCount + '体';
+                status.textContent = isLast
+                    ? `⚡ 必殺フィニッシュ！ ${recovered ? 'HP +' + recovered : 'HP満タン！'} ｜ ノーミス ${typingPerfectCount}体`
+                    : `前問　PERFECT K.O.　${timeTaken}秒　｜　${bonus}`;
                 feedbackMsg.innerHTML = `<span class="text-green-600 bg-green-100 px-6 py-2 rounded-full text-xl font-black shadow-sm"><i class="fas fa-trophy text-yellow-500"></i> PERFECT K.O.! <span class="text-sm ml-2 font-mono"><i class="fas fa-stopwatch text-gray-500"></i> ${timeTaken}秒</span></span>`;
             } else {
                 InfinitiveBattle.typing.attack('finish');
                 InfinitiveBattle.typing.knockout(true, 'K.O.');
                 feedbackMsg.innerHTML = `<span class="text-indigo-600 bg-indigo-100 px-6 py-2 rounded-full text-xl font-black shadow-sm"><i class="fas fa-fist-raised"></i> K.O.! <span class="text-sm ml-2 font-mono text-gray-600"><i class="fas fa-stopwatch"></i> ${timeTaken}秒</span></span>`;
                 updateEnemyDialogue('defeated');
-                document.getElementById('perfect-status').textContent = '⚔️ 撃破！ 次はノーミス必殺を狙おう';
+                status.textContent = isLast ? '⚔️ 撃破！ 次はノーミス必殺を狙おう' : `前問　K.O.　${timeTaken}秒　｜　ノーミス ${typingPerfectCount}体`;
             }
             updateTypingSkills();
 
-            const isLast = (currentQuestionIndex >= quizQuestions.length - 1);
-            if (!isLast) {
-                document.getElementById('next-btn').classList.remove('hidden');
-            } else {
+            if (isLast) {
                 document.getElementById('finish-btn').classList.remove('hidden');
+                startAutoNext(true);
+            } else {
+                status.dataset.effect = 'result';
             }
-            startAutoNext(isLast);
         }
 
         function checkAnswer(selectedAnswer, correctAnswer, btnElement) {
@@ -2934,7 +2969,10 @@
                     const finishBtn = document.getElementById('finish-btn');
                     
                     if (!document.getElementById('view-quiz').classList.contains('hidden') && !quizPlay.classList.contains('hidden')) {
-                        if (!nextBtn.classList.contains('hidden')) {
+                        if (typingNextTimer !== null && !e.isComposing) {
+                            e.preventDefault();
+                            nextQuestion();
+                        } else if (!nextBtn.classList.contains('hidden')) {
                             nextBtn.click();
                         } else if (!finishBtn.classList.contains('hidden')) {
                             finishBtn.click();
