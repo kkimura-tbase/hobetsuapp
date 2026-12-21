@@ -139,7 +139,7 @@ assert.equal(scene.dataset.outcome, 'won');
 assert.equal(parts.technique.textContent, '旋風キック');
 assert.equal(parts.enemyHp.textContent, 'HP 0 / ' + answer.length);
 const advanceId = run('typingNextTimer');
-assert.equal(timeoutJobs.get(advanceId).delay, 200);
+assert.equal(timeoutJobs.get(advanceId).delay, 1500);
 assert.equal(run('autoNextInterval'), null);
 assert(!input.disabled && input.focused);
 assert(get('auto-next-msg').classList.contains('hidden'));
@@ -172,7 +172,7 @@ assert.equal(run('timeRecords[1]'), 1);
 assert(parts.specialFx.innerHTML.includes('雷光ラッシュ'));
 assert.equal(parts.playerHp.textContent, 'HP 100 / 100');
 const perfectId = run('typingNextTimer');
-assert.equal(timeoutJobs.get(perfectId).delay, 200);
+assert.equal(timeoutJobs.get(perfectId).delay, 1500);
 run('showResults()');
 assert(!timeoutJobs.has(perfectId));
 assert(play.classList.contains('hidden'));
@@ -214,6 +214,12 @@ const shield = get('typing-shield');
 const arena = get('battle-ui');
 function correctLetters(count) {
     for (let n = 0; n < count; n++) {
+        const pending = run('typingNextTimer');
+        if (pending !== null) {
+            const job = timeoutJobs.get(pending);
+            now += job.delay;
+            job.callback();
+        }
         press('isthisgood'[input.value.length]);
     }
 }
@@ -232,7 +238,16 @@ assert.equal(get('typing-shield-status').textContent, 'あと50文字');
 correctLetters(10);
 const earlyId = run('typingNextTimer');
 assert(earlyId !== null);
-now += 45;
+now += 1499;
+press('x');
+press('i');
+assert.equal(run('currentQuestionIndex'), 0);
+assert.equal(run('typingNextTimer'), earlyId);
+assert.equal(run('questionStartTime'), null);
+assert.equal(run('typingMissedKeys'), 0);
+assert.equal(input.value, '');
+now += 1;
+timeoutJobs.get(earlyId).callback();
 correctLetters(1);
 assert.equal(run('currentQuestionIndex'), 1);
 assert(!timeoutJobs.has(earlyId));
@@ -359,27 +374,19 @@ const advance = frames => {
 const advance60Hz = frames => {
     for (let i = 0; i < frames; i++) renderAt(now + 1000 / 60);
 };
-function droneBounds() {
-    return targets().map(({style}) => {
-        const [x, y] = style.transform.match(/[-.\d]+px/g).map(parseFloat);
-        return {x, y, right: x + parseFloat(style.width), bottom: y + parseFloat(style.height)};
-    });
-}
-function checkFlight() {
-    const {width, height} = get('sn-field').getBoundingClientRect();
-    const paths = targets().map(() => []);
+function checkStationaryTargets() {
+    const cells = targets();
+    assert.equal(get('sn-field').dataset.count, String(cells.length));
+    for (const el of cells) {
+        assert.equal(el.children[0].children[0].className, 'sn-core');
+        assert.equal(el.children[1].children[1].textContent, el.attrs['aria-label']);
+    }
+    const geometry = () => cells.map(({style}) => [style.transform, style.left, style.top]);
+    const initial = geometry();
     for (let frame = 0; frame < 42; frame++) {
         advance(1);
-        const boxes = droneBounds();
-        boxes.forEach((a, i) => {
-            paths[i].push(a.x);
-            assert(a.x >= 0 && a.y >= 0 && a.right <= width + .01 && a.bottom <= height + .01);
-            for (const b of boxes.slice(i + 1)) {
-                assert(a.right < b.x || b.right < a.x || a.bottom < b.y || b.bottom < a.y);
-            }
-        });
+        assert.deepEqual(geometry(), initial);
     }
-    for (const xs of paths) assert(Math.max(...xs) - Math.min(...xs) > width * .16);
 }
 function fire(correct, frames) {
     const slot = targets().findIndex(el => (el.attrs['aria-label'] === 'hi') === correct && !el.disabled);
@@ -390,6 +397,16 @@ function fire(correct, frames) {
     advance(frames);
     hotkeys.keyup(event);
 }
+function tapCore(correct) {
+    const button = targets().find(el => (el.attrs['aria-label'] === 'hi') === correct && !el.disabled);
+    assert(button);
+    const core = button.children[0].children[0];
+    core.closest = selector => selector === '.sn-core' ? core : selector === '.sn-drone' ? button : null;
+    context.document.elementFromPoint = () => core;
+    const event = {button: 0, pointerId: 1, clientX: 10, clientY: 20, target: core, preventDefault() {}};
+    get('shoot-area').listeners.pointerdown(event);
+    get('shoot-area').listeners.pointerup(event);
+}
 run("switchTab('shoot'); WordSniper.start(phraseData.filter(phrase => phrase.id === 11))");
 assert(shoot.classList.contains('action-game-play'));
 assert(!shoot.classList.contains('hidden'));
@@ -397,17 +414,36 @@ assert(get('shoot-setup').classList.contains('hidden'));
 assert.equal(get('shoot-ja').textContent, '仕上げにセットしましょうか？');
 assert(get('view-shoot').style['--sn-world'].startsWith('url(data:image/webp;base64,'));
 assert.equal(new Set(targets().map(el => el.attrs['aria-label'])).size, 5);
-assert.equal(get('sn-field').dataset.flight, 'orbit');
-checkFlight();
+checkStationaryTargets();
+run("WordSniper.start(Array(6).fill({english:'Hi!', meaning:'こんにちは'}))");
+tapCore(false);
+advance60Hz(14);
+assert.equal(get('shoot-score').textContent, 0);
+tapCore(true);
+advance60Hz(18);
+assert.equal(get('shoot-score').textContent, 30);
+assert.equal(get('sn-points').textContent, 'CORE +30');
+for (let i = 0; i < 3; i++) {
+    fire(true, 0);
+    advance60Hz(18);
+}
+assert.equal(get('sn-wave').textContent, 'BOSS 05');
+tapCore(true);
+advance60Hz(14);
+tapCore(true);
+advance60Hz(24);
+assert.equal(get('shoot-score').textContent, 160);
+run('WordSniper.burst()');
+tapCore(true);
+advance60Hz(18);
+assert.equal(get('shoot-score').textContent, 220);
 run("WordSniper.start(Array(11).fill({english:'Hi!', meaning:'こんにちは'}))");
 advance(28);
 assert.equal(shoot.dataset.warning, 'true');
 run('WordSniper.pause(true)');
 const beforePause = get('sn-time').textContent;
-const pausedDrones = droneBounds();
 advance(30);
 assert.equal(get('sn-time').textContent, beforePause);
-assert.deepEqual(droneBounds(), pausedDrones);
 run('WordSniper.pause(false)');
 advance(9);
 assert.match(get('sn-alert').textContent, /GUARD/);
@@ -455,8 +491,7 @@ for (let i = 0; i < 4; i++) {
     advance60Hz(18);
 }
 assert.equal(get('sn-wave').textContent, 'BOSS 05');
-assert.equal(get('sn-field').dataset.flight, 'sweep');
-checkFlight();
+checkStationaryTargets();
 fire(true, 0);
 advance60Hz(2);
 fire(true, 0);
@@ -483,7 +518,7 @@ assert.equal(targets().length, 6);
 assert.equal(get('shoot-level-display').textContent, 2);
 advance(120);
 assert.equal(targets().length, 8);
-checkFlight();
+checkStationaryTargets();
 advance(750);
 assert(shoot.classList.contains('hidden'));
 assert(!get('shoot-result').classList.contains('hidden'));
@@ -514,7 +549,8 @@ function node(initialClasses = '') {
             const parent = this.parentNode;
             if (parent) parent.children = parent.children.filter(child => child !== this);
         },
-        addEventListener() {},
+        listeners: {},
+        addEventListener(type, listener) { this.listeners[type] = listener; },
         getBoundingClientRect() { return {left:0, top:0, width:360, height:540}; },
         focus() { this.focused = true; },
         setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; },

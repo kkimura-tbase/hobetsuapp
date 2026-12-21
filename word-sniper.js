@@ -95,10 +95,6 @@ const WordSniper = (function createWordSniper() {
         const q = g.deck[g.index];
         g.rounds++;
         g.boss = g.rounds % 5 === 0;
-        g.flightTime = 0;
-        g.speed = 1 + Math.min(.72, (g.level - 1) * .14 + (g.rounds - 1) * .018);
-        g.steady = reduced();
-        if (g.steady) g.speed *= .45;
         g.duration = Math.max(7, 14 - (g.level - 1) * 1.5);
         g.left = g.duration;
         g.period = Math.max(2.6, 4.6 - (g.level - 1) * .35 - (g.boss ? .9 : 0));
@@ -119,6 +115,7 @@ const WordSniper = (function createWordSniper() {
         $('sn-wave').textContent = (g.boss ? 'BOSS ' : 'WAVE ') + String(g.rounds).padStart(2, '0');
         $('shoot-level-display').textContent = g.level;
         const count = g.boss || g.level === 1 ? 5 : g.level === 2 ? 6 : 8;
+        field.dataset.count = String(count);
         const answer = q.answer.toLowerCase();
         const options = shuffleArray(decoys.filter(word => word !== answer)).slice(0, count - 1);
         options.push(answer);
@@ -128,11 +125,15 @@ const WordSniper = (function createWordSniper() {
             el.type = 'button';
             el.className = 'sn-drone';
             el.dataset.slot = i;
-            el.dataset.model = g.boss && i === 2 ? 'titan' : ['orb','wing','shell'][(g.rounds + i) % 3];
+            el.dataset.model = g.boss && i === 2 ? 'titan' : ['wing','shell','orb'][i % 3];
             el.setAttribute('aria-label', word);
             el.setAttribute('aria-keyshortcuts', i + 1);
             const unit = document.createElement('span');
             unit.className = 'sn-unit';
+            const core = document.createElement('span');
+            core.className = 'sn-core';
+            core.setAttribute('aria-hidden', 'true');
+            unit.appendChild(core);
             const label = document.createElement('span');
             label.className = 'sn-label';
             label.dataset.long = String(word.length >= 9);
@@ -148,92 +149,9 @@ const WordSniper = (function createWordSniper() {
             el.appendChild(label);
             field.appendChild(el);
             const hp = g.boss ? 2 * volleySize : volleySize;
-            return {el, unit, meter, hp, max: hp, correct: word === answer};
+            return {el, unit, meter, hp, max: hp, correct: word === answer, coreHit: false};
         });
-        layout();
         paint();
-    }
-
-    function layout() {
-        const g = game;
-        if (!g || g.wait) return;
-        const {width: w, height: h} = field.getBoundingClientRect();
-        if (!w || !h) return;
-        const n = g.targets.length;
-        const gap = 6;
-        const orbit = !g.boss && g.rounds % 2 === 1 && (n === 5 || (n === 6 && w >= 760));
-        field.dataset.flight = orbit ? 'orbit' : 'sweep';
-        if (orbit) {
-            // Neighbouring centres on the ellipse are separated by
-            // (chord * freeWidth * sin(a), chord * freeHeight * cos(a)).
-            // Fit the entire tap area, including the label, even at the bends.
-            const width = Math.min(214, h * .61, w * (n === 5 ? .29 : .235));
-            const chord = Math.sin(Math.PI / n);
-            const clearance = Math.sqrt(chord ** 2 - ((width + gap) / (w - width)) ** 2);
-            const height = Math.min(188, width * 1.24, (clearance * h - gap) / (1 + clearance));
-            g.targets.forEach((target, index) => {
-                target.path = {angle: index * 2 * Math.PI / n, dx: w - width, dy: h - height, width, height};
-            });
-        } else {
-            // Give each row a separate flight lane. On phones fewer units fly
-            // abreast so there is still room to dodge left and right.
-            const narrow = w < 780 && h >= 225;
-            const rows = g.boss ? [2,1,2] : n === 5 ? (narrow ? [2,1,2] : [3,2])
-                : n === 6 ? (narrow ? [2,2,2] : [3,3])
-                : narrow && w < 480 ? [2,2,2,2] : w < 1120 && h >= 225 ? [3,2,3] : [4,4];
-            const lane = h / (rows.length + (g.boss ? .35 : 0));
-            let top = 0, index = 0;
-            rows.forEach((count, row) => {
-                const titan = g.boss && row === 1;
-                const laneHeight = titan ? lane * 1.35 : lane;
-                const width = titan ? Math.min(278, w * .4, h * .74) : Math.min(214, w * .30, w * .70 / count, h * .61);
-                const height = Math.min(192, width * 1.24, (laneHeight - gap) * .9);
-                for (let col = 0; col < count; col++) {
-                    g.targets[index++].path = {
-                        row, col, count, width, height, x: col * (width + gap), y: top + gap / 2,
-                        dx: w - count * width - (count - 1) * gap, dy: laneHeight - height - gap
-                    };
-                }
-                top += laneHeight;
-            });
-        }
-        for (const {el, path} of g.targets) {
-            el.style.width = path.width + 'px';
-            el.style.height = path.height + 'px';
-        }
-        fly(g);
-    }
-
-    function fly(g) {
-        const t = g.flightTime;
-        const direction = g.rounds % 4 < 2 ? 1 : -1;
-        for (const {el, unit, path: p, hp} of g.targets) {
-            if (!hp || !p) continue;
-            let x, y, bank;
-            if (p.angle != null) {
-                const a = p.angle + g.rounds * 2.4 + direction * (1.24 * t + .12 * Math.sin(2 * t));
-                x = p.dx * (.5 + .5 * Math.cos(a));
-                y = p.dy * (.5 + .5 * Math.sin(a));
-                bank = -direction * Math.sin(a);
-            } else {
-                const a = g.rounds * 1.9 + p.row * 2.8 + direction * t * (1.95 + .21 * p.row);
-                // Each drone gets a slice of the free space for independent
-                // movement. Neighbours never cross, even at opposite extremes.
-                const sweep = .5 + .5 * Math.sin(a);
-                const drift = (p.col + .5 + .5 * Math.sin(a * 1.6 + p.col * 2)) / p.count;
-                x = p.x + p.dx * (.72 * sweep + .28 * drift);
-                y = p.y + p.dy * (.5 + .5 * Math.sin(a * 1.4 + p.col * 2.6));
-                bank = direction * Math.cos(a);
-            }
-            if (!g.steady) unit.style.rotate = (bank * 6).toFixed(1) + 'deg';
-            el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
-            p.left = x;
-            p.top = y;
-            // Follow the locked unit between shots without measuring it every frame.
-            if (g.lock?.el === el && p.aimX != null) {
-                $('sn-aim').style.transform = 'translate(' + (x - p.aimX) + 'px,' + (y - p.aimY) + 'px)';
-            }
-        }
     }
 
     function say(text, duration) {
@@ -268,7 +186,7 @@ const WordSniper = (function createWordSniper() {
         scale($('sn-timer'), g.left / g.duration);
         setText('sn-time', g.left.toFixed(1) + '秒');
         setText('sn-stance', g.recharging ? 'チャージ中' : live ? '連射中' : '防御中');
-        const hint = g.boss ? (g.boost ? 'ボス戦  1タップで撃破！' : 'ボス戦  長押しか2回タップ') : '空欄に入る単語をタップ';
+        const hint = g.boss ? (g.boost ? 'ボス戦  1タップで撃破！' : 'ボス戦  長押しか2回タップ') : '正しい単語をタップ　コアで＋10';
         const message = alert ? (live && g.held ? '反撃！ 今すぐ離して防御' : '反撃！ 離したまま防御') + ' ' + g.counter.toFixed(1)
             : g.noticeLeft > 0 ? g.notice : hint;
         setText('sn-alert', message);
@@ -288,18 +206,10 @@ const WordSniper = (function createWordSniper() {
         tone(240, 1080, .38, .08, 'triangle');
         tone(94, 46, .48, .12);
         if (!reduced()) $('sn-callout').animate?.([
-            {opacity:0, translate:'-95% 0'}, {opacity:1, translate:'-52% 0', offset:.16},
-            {opacity:1, translate:'-48% 0', offset:.77}, {opacity:0, translate:'-5% 0'}
+            {opacity:0}, {opacity:1, offset:.16}, {opacity:1, offset:.77}, {opacity:0}
         ], 820);
-        flash('#ffcb33');
         say('BURST！ 攻撃力・得点 ×2', 1.15);
         paint();
-    }
-
-    function flash(color) {
-        const node = $('sn-flash');
-        node.style.color = color;
-        if (!reduced()) node.animate?.([{opacity: .95}, {opacity: 0}], 340);
     }
 
     function center(el, bounds) {
@@ -316,50 +226,42 @@ const WordSniper = (function createWordSniper() {
         el.style.color = color;
         el.style.rotate = Math.atan2(dy, dx) + 'rad';
         if (reduced()) return;
-        el.animate?.([{opacity: .85,transform:'scaleX(.25)'}, {opacity: 1,transform:'scaleX(1)',offset:.2},
-            {opacity: 0,transform:'scaleX(1)'}], incoming ? 260 : 72);
+        // Overlapping shots sustain a single beam instead of flashing for each hit.
+        el.animate?.([{opacity:.8}, {opacity:.8, offset:.55}, {opacity:0}], incoming ? 240 : 150);
     }
 
-    function explode(point, delay = 0) {
+    function explode(point) {
         if (reduced()) return;
         const el = document.createElement('i');
         el.className = 'sn-explosion';
         el.style.left = point[0] + 'px';
         el.style.top = point[1] + 'px';
         area.appendChild(el);
-        const anim = el.animate?.([{opacity:.9,transform:'scale(.25)'},{opacity:1,transform:'scale(.83)',offset:.28},
-            {opacity:0,transform:'scale(1.45)'}], {duration:205, delay, fill:'backwards'});
+        const anim = el.animate?.([{opacity:.7,transform:'scale(.65)'},{opacity:0,transform:'scale(1)'}], 180);
         if (anim) anim.onfinish = () => el.remove();
         else el.remove();
     }
 
     function damage(amount) {
         game.hp = Math.max(0, game.hp - amount);
-        if (!reduced()) $('sn-pilot').animate?.([
-            {translate:'0 0'}, {translate:'-6% 3%', offset:.27}, {translate:'0 0'}
-        ], 270);
-        flash('#ff285d');
         tone(230, 54, .28, .086, 'triangle');
         if (!game.hp) finish(false);
     }
 
     // Keep the last sentence readable without delaying the next question.
-    function recap(q, points) {
+    function recap(q, points, coreHit = false) {
         const card = $('sn-recap');
         game.recapLeft = 2.4;
         card.hidden = false;
         card.dataset.miss = String(!points);
         setText('sn-combo', points ? (game.combo > 1 ? game.combo + ' COMBO' : 'NICE!') : '正解');
-        setText('sn-points', points ? '+' + points : '');
+        setText('sn-points', points ? (coreHit ? 'CORE +' : '+') + points : '');
         setText('sn-last-before', q.before);
         setText('sn-last-word', q.answer);
         setText('sn-last-after', q.after);
-        if (!reduced()) $('sn-combo').animate?.([
-            {transform:'scale(1.32)'}, {transform:'scale(1)'}
-        ], {duration:190, easing:'ease-out'});
     }
 
-    function finish(win) {
+    function finish(win, coreHit = false) {
         const g = game;
         if (g.wait) return;
         const q = g.deck[g.index];
@@ -371,21 +273,16 @@ const WordSniper = (function createWordSniper() {
         $('sn-gap').textContent = answer;
         for (const target of g.targets) {
             target.el.disabled = true;
-            if (!target.correct) target.el.dataset.down = 'true';
-            else target.el.dataset.answer = 'true';
+            if (target.correct) target.el.dataset.answer = 'true';
         }
         if (win) {
-            if (g.boss) {
-                const rect = area.getBoundingClientRect();
-                g.targets.filter(t => t.hp).forEach((t, i) => explode(center(t.unit, rect), 24 * (i + 1)));
-                flash('#ffc154');
-                tone(130, 36, .5, .11, 'triangle');
-            }
-            const points = (g.boss ? 60 : 20) * (g.boost > 0 ? 2 : 1);
+            if (g.boss) tone(130, 36, .5, .11, 'triangle');
+            const points = ((g.boss ? 60 : 20) + (coreHit ? 10 : 0)) * (g.boost > 0 ? 2 : 1);
             g.score += points;
             g.clears++;
             g.combo++;
-            recap(q, points);
+            recap(q, points, coreHit);
+            if (coreHit) tone(1200, 1760, .1, .035);
             if (!g.boost) g.charge = Math.min(chargeMax, g.charge + 1);
             say((g.boss ? 'BOSS CLEAR' : 'NICE!') + '  ＋' + points, g.wait);
             const pitch = 520 * (2 ** (Math.min(g.combo - 1, 7) / 12));
@@ -406,26 +303,22 @@ const WordSniper = (function createWordSniper() {
         const pilot = $('sn-pilot').getBoundingClientRect();
         const hand = [pilot.left - rect.left + pilot.width * .91, pilot.top - rect.top + pilot.height * .24];
         const point = target ? center(target.unit, rect) : g.point;
-        if (target?.path) {
-            target.path.aimX = target.path.left;
-            target.path.aimY = target.path.top;
-        }
-        $('sn-aim').style.transform = 'none';
         $('sn-aim').style.left = point[0] + 'px';
         $('sn-aim').style.top = point[1] + 'px';
-        beam(hand, point, g.boost ? '#ffbe23' : '#0efbff');
+        beam(hand, point, g.boost || g.onCore ? '#ffbe23' : '#0efbff');
         tone(g.boost ? 1100 : 820, 190, .095, .036, 'triangle');
         g.cooldown = shotInterval;
         if (g.volley) g.volley--;
         if (!g.boost) g.power = Math.max(0, g.power - 1);
         if (target) {
+            // Credit the small core once per defeated target, even for a multi-hit boss.
+            if (g.onCore) target.coreHit = true;
             target.hp = Math.max(0, target.hp - (g.boost ? 2 : 1));
             scale(target.meter, target.hp / target.max);
-            if (!reduced()) target.unit.animate?.([{filter:'brightness(1.65)',transform:'translateY(-3px)'},{filter:'brightness(1)',transform:'none'}], 68);
             if (!target.hp) {
                 explode(point);
                 if (target.correct) {
-                    finish(true);
+                    finish(true, target.coreHit);
                     return;
                 }
                 target.el.dataset.down = 'true';
@@ -459,9 +352,7 @@ const WordSniper = (function createWordSniper() {
             const guard = $('sn-guard');
             guard.style.left = impact[0] + 'px';
             guard.style.top = impact[1] + 'px';
-            if (!reduced()) guard.animate?.([{opacity:0, transform:'scale(.5)'}, {opacity:1, offset:.26},
-                {opacity:0, transform:'scale(1.15)'}], 560);
-            flash('#32ecff');
+            if (!reduced()) guard.animate?.([{opacity:0}, {opacity:.8, offset:.26}, {opacity:0}], 420);
             tone(310, 690, .16);
         }
     }
@@ -499,8 +390,6 @@ const WordSniper = (function createWordSniper() {
             finish(false);
             return;
         }
-        g.flightTime += dt * g.speed;
-        fly(g);
         g.noticeLeft -= dt;
         g.boost = Math.max(0, g.boost - dt);
         g.cooldown = Math.max(0, g.cooldown - dt);
@@ -538,43 +427,45 @@ const WordSniper = (function createWordSniper() {
         game.lock = null;
         flag('firing', false);
     }
-    function aim(target, point) {
+    function aim(target, point, onCore = false) {
         game.point = point;
+        game.onCore = onCore;
         if (game.lock === target) return;
         if (game.lock) game.lock.el.dataset.locked = 'false';
         game.lock = target?.hp ? target : null;
         game.volley = game.lock ? volleySize : 0;
         if (game.lock) game.lock.el.dataset.locked = 'true';
     }
-    function press(id, target, point) {
+    function press(id, target, point, onCore = false) {
         if (!game || game.paused || game.wait || game.held) return;
         game.held = id;
         if (target && game.lock === target) game.volley = Math.min(target.hp, game.volley + volleySize);
-        aim(target, point);
+        aim(target, point, onCore);
         paint();
         if (firing(game) && !game.cooldown) pulse();
         paint();
     }
-    function pointerTarget(event) {
-        const node = document.elementFromPoint(event.clientX, event.clientY)?.closest('.sn-drone');
-        return node ? game.targets[Number(node.dataset.slot)] : null;
-    }
-    function pointerPosition(event) {
+    function pointerAim(event, initial) {
         const rect = area.getBoundingClientRect();
-        return [event.clientX - rect.left, event.clientY - rect.top];
+        const point = [event.clientX - rect.left, event.clientY - rect.top];
+        if (!initial && Math.hypot(point[0]-game.point[0], point[1]-game.point[1]) < 4) return;
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const node = hit?.closest('.sn-drone');
+        const target = node ? game.targets[Number(node.dataset.slot)] : null;
+        const onCore = !!hit?.closest('.sn-core');
+        if (initial) press('p' + event.pointerId, target, point, onCore);
+        else aim(target, point, onCore);
     }
 
     area.addEventListener('pointerdown', event => {
         if (!game || game.held || game.paused || game.wait || event.button !== 0 || event.target.closest('#sn-burst')) return;
         event.preventDefault();
-        const target = pointerTarget(event);
         area.setPointerCapture?.(event.pointerId);
-        press('p' + event.pointerId, target, pointerPosition(event));
+        pointerAim(event, true);
     });
     area.addEventListener('pointermove', event => {
         if (game?.held !== 'p' + event.pointerId) return;
-        const point = pointerPosition(event);
-        if (Math.hypot(point[0]-game.point[0], point[1]-game.point[1]) >= 4) aim(pointerTarget(event), point);
+        pointerAim(event, false);
     });
     for (const type of ['pointerup','pointercancel','lostpointercapture']) {
         area.addEventListener(type, event => {
@@ -604,8 +495,6 @@ const WordSniper = (function createWordSniper() {
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     window.addEventListener?.('blur', () => pause(true));
-    if (typeof ResizeObserver === 'function') new ResizeObserver(layout).observe(field);
-    else window.addEventListener?.('resize', layout);
 
     function pause(value) {
         if (!game || game.paused === value) return;
