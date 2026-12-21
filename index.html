@@ -191,7 +191,7 @@
         .tb-logo b { display: block; margin-left: 7cqw; text-shadow: 2px 3px #3b1320, 4px 5px #ec5429, 6px 9px 5px #0008; }
         .tb-pregame { padding: 10px clamp(12px, 5vw, 54px) 18px; background: linear-gradient(#081124, #101d34); }
         .tb-pregame legend { width: 100%; margin-bottom: 9px; font-size: 14px; font-weight: 800; }
-        .tb-hints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 12px); }
+        .tb-hints { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 12px); }
         .tb-hints label {
             display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center;
             gap: 2px 7px; padding: 10px 0; color: #d4e4fa; background: #14233c; border: 1px solid #39506c;
@@ -411,6 +411,8 @@
         #typing-display .text-indigo-600 { color: var(--cyan); border-color: #339d9f; }
         #typing-display .tb-cursor { background: #ffdb521a; border-color: var(--gold); border-radius: 3px 3px 0 0; }
         #typing-display.no-hint-mode .tb-cursor { background: transparent; box-shadow: inset 2px 0 var(--gold); }
+        #typing-display.full-hint-mode .tb-cursor { background: var(--gold); color: #101d33; border-color: var(--gold); }
+        #typing-display.full-hint-mode .tb-cursor.shake { background: #692639; color: #ffe6ea; border-color: #ff7764; }
         #typing-display :is(.text-red-500, .text-red-400) { color: #ffadb4; }
         #typing-display .bg-red-50 { background: #692639; border-color: #ff7764; }
         #typing-keyboard .ib-keyboard { padding: 0; margin: 6px 0 0; background: none; border: 0; }
@@ -467,7 +469,8 @@
             .tb-cover, #quiz-result.ib-result #result-title { background-size: 111% auto; height: 36vw; }
             .tb-logo { font-size: 10cqw; text-shadow: 1px 2px #122543, 2px 3px #1197b8; }
             .tb-logo b { text-shadow: 1px 2px #381120, 2px 3px #ec5429; }
-            .tb-hints label { display: flex; flex-direction: column; font-size: clamp(10px, 2.8vw, 13px); }
+            .tb-hints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tb-hints label { padding-block: 6px; font-size: clamp(12px, 3.5vw, 14px); }
             .tb-guide, .tb-skill-intro { font-size: 12px; }
             .tb-guide { flex-direction: column; text-align: left; width: fit-content; margin-inline: auto; }
             .tb-guide > span { gap: 5px; }
@@ -1089,6 +1092,10 @@
                                 <label>
                                     <input type="radio" name="hint-level" value="initial">
                                     <span>頭文字＋文字数</span><small>H _ _ _</small>
+                                </label>
+                                <label>
+                                    <input type="radio" name="hint-level" value="full">
+                                    <span>全文表示</span><small lang="en">Hair</small>
                                 </label>
                             </div>
                         </fieldset>
@@ -2315,11 +2322,8 @@
             let alphaCount = 0;
             let lastWord = null;
 
-            if (hintLevel === 'none') {
-                display.classList.add('no-hint-mode');
-            } else {
-                display.classList.remove('no-hint-mode');
-            }
+            display.classList.toggle('no-hint-mode', hintLevel === 'none');
+            display.classList.toggle('full-hint-mode', hintLevel === 'full');
 
             const tokens = answerText.split(/(\s+|[^\w\s])/).filter(t => t.trim() !== '');
 
@@ -2332,8 +2336,7 @@
                         const charSpan = document.createElement('span');
                         charSpan.className = 'border-b-4 border-gray-300 text-center';
                         
-                        let showHint = false;
-                        if (hintLevel === 'initial' && i === 0) showHint = true;
+                        const showHint = hintLevel === 'full' || (hintLevel === 'initial' && i === 0);
                         
                         if (showHint) {
                             charSpan.textContent = token[i];

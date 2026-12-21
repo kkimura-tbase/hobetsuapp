@@ -39,10 +39,11 @@ const renderJobs = new Map();
 let now = 1000;
 let nextId = 0;
 const hotkeys = {};
+const hintSelection = {value: 'initial'};
 const context = vm.createContext({
     window: {}, document: {
         hidden: false, getElementById: get, createElement: () => node(),
-        querySelector: selector => selector === '#grammar-chooser h2' ? get('grammar-heading') : {value: 'initial'},
+        querySelector: selector => selector === '#grammar-chooser h2' ? get('grammar-heading') : hintSelection,
         addEventListener(type, listener) { hotkeys[type] = listener; }
     },
     performance: {now: () => now},
@@ -320,6 +321,43 @@ assert.equal(heal.dataset.state, 'charging');
 assert.equal(shield.dataset.state, 'charging');
 assert.equal(get('typing-shield-fill').style.transform, 'scaleX(0)');
 console.log('PASS: skill charge, full HP protection, tap and keyboard activation, 20 protected letters across questions, single use and restart.');
+
+assert(html.includes('name="hint-level" value="full"'));
+assert(html.includes('name="hint-level" value="length" checked'));
+hintSelection.value = 'full';
+run("resetQuiz(); startQuiz('typing')");
+const display = get('typing-display');
+const shownPhrase = () => display.children.map(word => word.children.map(c => c.textContent).join('')).join(' ');
+const currentPhrase = () => run('quizQuestions[currentQuestionIndex].english');
+assert(display.classList.contains('full-hint-mode'));
+assert(run('typingCharElements.every(span => span.dataset.isHint === "true")'));
+assert.equal(shownPhrase(), currentPhrase());
+const fullAnswer = currentPhrase().replace(/[^a-z]/gi, '');
+press(fullAnswer[0].toLowerCase() === 'z' ? 'x' : 'z');
+assert.equal(shownPhrase(), currentPhrase());
+assert.equal(input.value, '');
+press(fullAnswer[0]);
+assert(run("typingCharElements[0].classList.contains('text-indigo-600') && typingCharElements[1].classList.contains('tb-cursor')"));
+input.value = '';
+context.handleTypingInput({data:null});
+assert.equal(shownPhrase(), currentPhrase());
+assert(run("typingCharElements[0].classList.contains('tb-cursor')"));
+for (const letter of fullAnswer) press(letter);
+assert.equal(run('typingCorrectKeys'), fullAnswer.length);
+assert.equal(run('typingMissedKeys'), 1);
+assert.equal(timeoutJobs.get(run('typingNextTimer')).delay, 1500);
+timeoutJobs.get(run('typingNextTimer')).callback();
+assert.equal(shownPhrase(), currentPhrase());
+assert.equal(input.value, '');
+for (const level of ['none','length','initial']) {
+    hintSelection.value = level;
+    run("resetQuiz(); startQuiz('typing')");
+    assert(!display.classList.contains('full-hint-mode'));
+    assert.equal(display.classList.contains('no-hint-mode'), level === 'none');
+    assert(run('typingCharElements.some(span => !span.textContent)'));
+    assert.equal(run('typingCharElements.some(span => !!span.textContent)'), level === 'initial');
+}
+console.log('PASS: full sentence hints survive mistakes, deletions and round changes without affecting other modes.');
 
 const quizExit = html.match(/<button[^>]*class="app-return-button" id="quiz-exit" onclick="([^"]+)"/);
 assert(quizExit);
